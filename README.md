@@ -8,6 +8,3 @@ Portable Fisch tracker for 64-bit Windows.
 
 Press **F8** in Roblox to start, **F10** to stop, or **F7** to preview.
 
-## Credits
-
-Made by [daunt404](https://github.com/daunt404) with help from [Claude](https://claude.com/claude-code).
