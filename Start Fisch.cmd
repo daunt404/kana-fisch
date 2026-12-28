@@ -9,4 +9,4 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-start "" pythonw -B "%~dp0fisch.py"
+start "" pythonw -B "%~dp0src\fisch.py"

@@ -19,6 +19,7 @@ from zipfile import ZipFile
 
 import numpy as np
 
+from paths import SRC
 import changes
 import desktop
 import fisch
@@ -2098,7 +2099,7 @@ class TrackingTests(unittest.TestCase):
                 's=(ctypes.c_ulong*3)(1,1,0); p=ctypes.c_void_p(-1); '
                 'print(k.SetProcessInformation(p,4,s,12),k.GetPriorityClass(p))')
         done = subprocess.run([sys.executable,'-B','-c',code],capture_output=True,text=True,
-                              cwd=Path(desktop.__file__).parent)
+                              cwd=SRC)
         self.assertEqual(done.stdout.split(),['1',str(0x8000)],done.stderr)
 
     def test_steering_keeps_up_on_a_slow_laptop(self):
@@ -2131,7 +2132,7 @@ class TrackingTests(unittest.TestCase):
         code = ('import ctypes,desktop; desktop.dpi_aware(); aware=ctypes.c_int(); '
                 'ctypes.windll.shcore.GetProcessDpiAwareness(None,ctypes.byref(aware)); print(aware.value)')
         done = subprocess.run([sys.executable,'-B','-c',code],capture_output=True,text=True,
-                              cwd=Path(desktop.__file__).parent)
+                              cwd=SRC)
         self.assertEqual(done.stdout.strip(),'2',done.stderr)
 
     def test_hotkeys_from_the_settings_file(self):
@@ -2244,8 +2245,7 @@ class TrackingTests(unittest.TestCase):
             self.assertEqual(len(report.namelist()),7)
 
     def test_every_code_file_credits_kana(self):
-        folder = Path(__file__).parent
-        for path in (*folder.glob('*.py'),folder/'KanaUpdate.cs',folder/'Start Fisch.cmd'):
+        for path in (*SRC.glob('*.py'),*Path(__file__).parent.glob('*.py'),SRC/'KanaUpdate.cs',SRC.parent/'Start Fisch.cmd'):
             if path.name=='report_link.py':
                 continue   # Never published.
             code = path.read_text(encoding='utf-8')

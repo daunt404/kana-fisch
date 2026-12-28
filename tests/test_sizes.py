@@ -9,6 +9,7 @@ from unittest.mock import patch
 import cv2 as cv
 import numpy as np
 
+from paths import SRC
 import hotbar
 from hotbar import identify_rod, read_slot, rod_equipped, strip
 from test_fisch import footage, picture
@@ -169,7 +170,7 @@ def with_button(data, name, size, width, height):
 
 class UISizeTests(unittest.TestCase):
     def test_catch_notice_is_read_at_any_size(self):
-        with np.load(Path(__file__).with_name('catch-notice.npz')) as data:
+        with np.load(SRC/'catch-notice.npz') as data:
             text = data['text'].astype(np.float32)
         for width,height in WINDOWS:
             for size in (.6,.77,1.25,1.72,2.5):

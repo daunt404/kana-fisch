@@ -6,6 +6,7 @@ from pathlib import Path
 
 import cv2 as cv
 
+import paths
 import words
 
 NAMES = ('Darkened Frozen Glossy Lunar Midas Mosaic Mythical Negative Silver Translucent Albino Electric '

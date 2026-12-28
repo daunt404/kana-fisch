@@ -10,6 +10,7 @@ from unittest.mock import patch
 import cv2 as cv
 import numpy as np
 
+import paths
 import desktop
 from fishing import Settings
 from hotbar import HotbarMemory

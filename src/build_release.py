@@ -15,9 +15,10 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from updater import EXE, HELPER, VERSION, UpdateFeed, file_hash, managed_path
 
 
-ROOT = Path(__file__).resolve().parent
+SRC = Path(__file__).resolve().parent
+ROOT = SRC.parent
 DATA = ('blade-reel.npz','oppressor-reel.npz','reel-art.npz','prompts.npz','black-fairy-name.png','catch-notice.npz','rod_catalog.json',
-        'kana.ico','LICENSE','NOTICE')
+        'kana.ico','../LICENSE','../NOTICE')
 # The video player of OpenCV and the AVIF pictures of Pillow are never used.
 UNUSED = ('cv2/opencv_videoio_ffmpeg*.dll','PIL/_avif*.pyd')
 
@@ -28,17 +29,17 @@ def main():
     args = parser.parse_args()
     # 1.0.4 went out with an empty address, so its update button could not work.
     UpdateFeed(ROOT,args.feed)
-    if not (ROOT/'report_link.py').exists():
+    if not (SRC/'report_link.py').exists():
         print('No report_link.py: this build keeps problem reports on the PC instead of sending them.')
     output = ROOT/'release'
     output.mkdir(exist_ok=True)
     build = output/'build'
     pyinstaller = [sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed',
-                   '--onedir','--name','kana macro','--icon',str(ROOT/'kana.ico'),'--workpath',str(build),
+                   '--onedir','--name','kana macro','--icon',str(SRC/'kana.ico'),'--workpath',str(build),
                    '--specpath',str(build),'--distpath',str(output/'portable')]
     for name in DATA:
-        pyinstaller.extend(('--add-data',f'{ROOT/name}:.'))
-    subprocess.run([*pyinstaller,str(ROOT/'fisch.py')],cwd=ROOT,check=True)
+        pyinstaller.extend(('--add-data',f'{(SRC/name).resolve()}:.'))
+    subprocess.run([*pyinstaller,str(SRC/'fisch.py')],cwd=SRC,check=True)
 
     folder = output/'portable'/'kana macro'
     for pattern in UNUSED:
@@ -46,8 +47,8 @@ def main():
             path.unlink()
     csc = Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     subprocess.run([str(csc),'/nologo','/target:winexe','/optimize+',
-                    '/reference:System.Windows.Forms.dll',f'/out:{folder/HELPER}',f'/win32icon:{ROOT/"kana.ico"}',
-                    str(ROOT/'KanaUpdate.cs')],check=True)
+                    '/reference:System.Windows.Forms.dll',f'/out:{folder/HELPER}',f'/win32icon:{SRC/"kana.ico"}',
+                    str(SRC/'KanaUpdate.cs')],check=True)
     (folder/'update-source.txt').write_text(args.feed+'\n',encoding='utf-8')
     (folder/'Start Here.txt').write_text(
         'kana macro for 64-bit Windows, made by kana (daunt404)\n'

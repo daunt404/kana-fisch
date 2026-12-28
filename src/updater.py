@@ -179,4 +179,5 @@ class UpdateFeed:
 
 
 def app_folder():
-    return Path(sys.executable).resolve().parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
+    """Where the settings and reports are: beside the app, or beside Start Fisch.cmd."""
+    return Path(sys.executable).resolve().parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parent.parent
