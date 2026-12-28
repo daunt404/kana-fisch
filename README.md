@@ -22,7 +22,7 @@ It tells you when there is an update. Updating keeps your settings.
 
 ## What it does
 
-| | |
+| Part | What the macro does |
 |---|---|
 | **Fishing** | Casts, presses SHAKE, follows the fish and casts again after a catch. |
 | **Rods** | Recognizes many reel designs by itself. **Scan reel** learns one it doesn't know. |
