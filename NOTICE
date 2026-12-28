@@ -1,0 +1,34 @@
+kana macro
+Made by kana (daunt404)
+https://github.com/daunt404/kana-fisch
+Copyright 2026 kana (daunt404)
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of version 3 of the GNU General Public License, see LICENSE. It comes
+WITHOUT ANY WARRANTY, without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.
+
+Additional terms under section 7 (b) and (c) of that license:
+
+- Keep the credit "made by kana (daunt404)" and the link above in the source
+  files, in this file and in the app's Settings tab, or where your version
+  shows its legal notices.
+- Do not claim that you made the original. Mark changed versions as changed.
+
+Not covered by that license:
+
+- The rod list (rod_catalog.json), part of the reel artwork (reel-art.npz) and
+  the mutation chances in appraise.py come from the Fischipedia wiki,
+  https://fischipedia.org, by its contributors, and were adapted for this
+  program. License: CC BY-NC-SA 4.0,
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+- The reel artwork and measurements of the Doomsekkar Rod, Frostbane Rod, Tryhard
+  Rod, Verdant Oath and Webweaver Rod come from the Fisch Wiki, https://fisch.wiki,
+  adapted for this program. License: CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/
+- Pictures of the game belong to the makers of Fisch.
+
+As an additional permission under section 7, you may share this program
+together with that material. It keeps its own license.
+
+"kana macro" is not made or approved by Roblox or the makers of Fisch.

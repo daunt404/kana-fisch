@@ -1,0 +1,12 @@
+# Built files and downloads. Published versions are on GitHub.
+release/
+__pycache__/
+.kana-update-*
+# The player's own settings, which the macro rewrites all the time.
+rods.json
+rods.json.tmp
+kana report.zip
+# 126 MB
+nate-reel-check.avi
+# The private Discord link. Older saves in this Git history still hold it.
+report_link.py
