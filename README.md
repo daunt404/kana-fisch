@@ -26,7 +26,7 @@ It tells you when there is an update. Updating keeps your settings.
 |---|---|
 | **Fishing** | Casts, presses SHAKE, follows the fish and casts again after a catch. |
 | **Rods** | Recognizes many reel designs by itself. **Scan reel** learns one it doesn't know. |
-| **Minigames** | Black Fairy's Soul Judgement, the Oppressor's parry and Pinion's Aria's falling notes. |
+| **Minigames** | Black Fairy's Soul Judgement, the Oppressor's parry, Pinion's Aria's falling notes, and MiguRod's slashes and counterattack. |
 | **Appraising** | Appraises the fish in your hand until it gets a mutation you picked. Every try costs C$. |
 | **Slow PCs** | Made to stay light on weak laptops. |
 

@@ -7,6 +7,7 @@ import time
 import cv2 as cv
 import numpy as np
 from blade import BladeReel
+from migu import MiguReel
 from oppressor import OppressorReel
 from shape import BarShape
 from profiles import CATALOG, Gallery, base_fraction, identify_steps, reel_art
@@ -413,6 +414,7 @@ class Scanner:
         self.position = None
         self.blade = BladeReel()
         self.oppressor = OppressorReel()
+        self.migu = MiguReel()
         self.lock = None
         self.signature = None
         self.checks = 0
@@ -430,7 +432,7 @@ class Scanner:
                 self.misses = 0
                 self.detected = self.match_name()
                 self.expected = base_fraction(self.detected) if self.detected in CATALOG else None
-            elif self.detected and self.blade.scale is None and not self.oppressor.found:
+            elif self.detected and self.blade.scale is None and not (self.oppressor.found or self.migu.found):
                 self.misses += 1
                 if self.misses>=4:
                     self.gallery = self.lock = self.last_color = self.detected = self.search = None
@@ -441,6 +443,8 @@ class Scanner:
     def match_name(self):
         if self.oppressor.found:
             return 'Oppressor'
+        if self.migu.found:
+            return 'MiguRod'
         if self.blade.scale:
             return self.equipped_rod or 'Blade reel'
         if self.gallery and self.gallery is not self.plain:
@@ -471,14 +475,19 @@ class Scanner:
         # spread it out, and stop once the reel is clearly the standard one.
         due = self.checks%4==1 if self.checks<=60 or self.gallery is None else self.checks%30==0
         recheck = not self.rod and self.gallery in (None,self.plain) and self.plain_hits<10 and (due or self.search)
-        if self.oppressor.found or self.rod=='Oppressor' or not self.rod and not self.blade.scale and (self.lock is None or recheck):
-            reading = self.oppressor.locate(frame,time.perf_counter())
+        # Rods with their own reader. Once one has found its reel, no other is asked.
+        own = self.oppressor,self.migu
+        for reel,rod in zip(own,('Oppressor','MiguRod')):
+            if not (reel.found or self.rod==rod or not self.rod and not self.blade.scale
+                    and not any(r.found for r in own) and (self.lock is None or recheck)):
+                continue
+            reading = reel.locate(frame,time.perf_counter())
             if reading:
                 self.search = None
                 self.matched_art = True
                 _,_,fish,y,span,_ = reading
                 self.signature = dict(y=y,height=round(span*.055),span=span,color=frame[y,round(fish)].astype(int).tolist())
-            if self.oppressor.found:
+            if reel.found:
                 return reading
         if self.lock is None or self.rod=='Black Fairy' or recheck:
             # Halfway through a comparison this was asked already.

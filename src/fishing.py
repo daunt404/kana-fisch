@@ -23,12 +23,17 @@ class Settings:
     soul_judgement: bool = True
     parry: bool = True
     falling_notes: bool = True
+    dodge: bool = True
+    counterattack: bool = True
     shake_method: str = 'Mouse'
     enter_ms: int = 50
     enter_count: int = 1
+    # Between seeing the inventory's Confirm and pressing it, when appraising.
+    confirm_ms: int = 300
     # How much later the right click comes, or earlier below zero.
     soul_ms: int = 0
     parry_ms: int = 0
+    counter_ms: int = 0
     special_key: str = 'Right click'
 
 
@@ -62,7 +67,7 @@ class Fishing:
         self.mode = 'Resetting'
         self.until = now + self.settings.reset_ms/1000
 
-    def step(self, now, reading, caught=False, rod_status=None, reel_present=False, notes=(), seen=None):
+    def step(self, now, reading, caught=False, rod_status=None, reel_present=False, notes=(), seen=None, avoid=()):
         if caught:
             # The message can outlive the recast and overlap the next reel.
             # Only its first appearance ends a reel. Bridge brief text flicker.
@@ -92,7 +97,7 @@ class Fishing:
             self.mode = 'Reeling'
             if not reading.estimated:
                 self.last_seen = self.last_reel_evidence = now
-            return self.controller.step(reading, now, notes, seen)
+            return self.controller.step(reading, now, notes, seen, avoid)
         self.pending = None
         if rod_status and self.last_seen is None and self.mode != 'Casting':
             if rod_status == 'Equipping rod':

@@ -27,6 +27,7 @@ Each line was measured or reproduced unless it says guess. Add to it when a caus
 - A report shows the player fishing by hand for up to 60 seconds, never the macro's own clicks. `facts.json` describes the PC, `states.json` what was read. `cost` is the time per picture in ms.
 - Check a rod in every state: fish outside the bar, slashes, a shrinking bar, not only its normal look.
 - Measure processor time per look, not looks per second. The game disturbs the latter.
+- A tray icon would not make it faster (measured 2026-12-29 on kana's PC with imitated fishing, one core): window in view 10.3%, behind the game 5.7%, minimized 4.6%, hidden 4.4%. Looks stayed at 66 a second.
 - To try a slow PC, wait after each look for a multiple of what it took. Checks that ask for two sightings in a row then take seconds: six times slower than kana's PC, a reel was noticed after 2.2 s on average, now 1.4 s.
 - The updater only offers a higher version number. Replacing files under the same number never reaches people who have it.
 - Builds started from Git Bash pick up other Windows DLLs. Compare the manifest with the previous one.
@@ -38,8 +39,21 @@ Each line was measured or reproduced unless it says guess. Add to it when a caus
 - The note at the lower right starts with the OLD name. Only its lines "Mutation Changed" and "Became" tell what is new. They stay for longer than one try. Big and Giant are not mentioned.
 - The first time the Appraiser asks Yes or No. "Can you appraise it again?" pays at once.
 - One reading of a busy picture misses words, so each is read in several ways.
-- The inventory and the note keep their size in pixels in a small window. The Appraiser's menu and the name above the fish shrink with the window's height. So a picture made smaller is no test for a smaller window; resize the game.
-- The Appraiser's rows always have their middle at .522 of the height. "Yes!" is at .508.
+- The inventory and the note keep their size in pixels in a small window. The Appraiser's menu and the name above the fish shrink with the window's height, and also with the camera's distance. So a picture made smaller is no test for a smaller window; resize the game.
+- Where the Appraiser's rows start depends on where the player stands and looks: from about 980 to 1075 of 1920 in eight videos. Up to 1.0.14 the macro always clicked at 1007, beside the text for some. "Yes!" is half a row above the middle of his first menu.
+- His words and the player's float above the menu for a while, and can be the same as a row of it. The lowest one is the row.
+- The Drowned Appraiser has "Isn't this just the same as normal Appraisal?" as second row. The Shady one says "That'll run ya 3 S$", "Deal." and "Forget it.".
+- Scenery shines through between the hotbar's items. In front of snow each one gets white lines around it, and up to 1.0.14 the held one was not found then (19 of 66 test pictures, now none). Only the others have a dark edge inside those lines.
+- The items themselves are see-through too, about a quarter of what is behind.
+- Beside the Appraiser, "Can you appraise this fish?" passed for the inventory's Appraise Fish button.
+- The count above the inventory is often a weight ("538.93T") instead of "29 Items, 22 Stacks". It was the only sign for an open inventory, so the key could close it.
+- Fish of 100 kg and more lost their name above them: three digits passed for the player's name.
+- Videos make text and white frames softer than the game does. What fails in them can still work live, not the other way round.
+- 120 imitated names above the fish and 400 items of the hotbar, over real scenery in several kinds of light: wanted ones appraised away before 64 of 726 (items) and 9 of 180 (names), now 12 and 0. The 12 are nearly invisible names, mostly Entrenched; the note is a second check then.
+- Until 2026-12-29 the inventory's Confirm was pressed as soon as it was read, about 150 ms after Appraise Fish, and kana saw presses get lost. A lost one even counted as a try. Now it waits (300 ms, adjustable) and then checks that the box closed. The cursor goes back to Appraise Fish, except where the chat reaches (within 490 pixels from the left, a guess from windows up to 1366 wide).
+- Appraise Fish costs nothing, only Confirm pays. So it is clicked as soon as the fish's weight changes, and the name is read while the box opens (in an imitated game .2 s after the change instead of .45). The open box darkens the list, so if two pictures from before the click don't tell enough, Cancel closes it again.
+- What made a try slow was reading, not adding up the C$ (.1 ms a try). In an imitated game a try went from 1.28 to 1.0 s, of which .6 is the game's own wait: the note is read once, during the wait before Confirm, instead of three times; with Enter the box is not read again before the press; the held fish is found in 9 ms instead of 22. Reading the note takes about 60 ms, so a wait below that changes nothing. The Appraising tab shows the seconds of each try, which is the first live number to ask for.
+- Names that are not in the list, such as Small, Blessed or Guiltbound, made a whole name look unreadable, and the macro waited about 3 s: 25 of 33 real items in kana's inventory, now 7. They are fine if two ways of reading agree and they are unlike any wanted one.
 - With the cursor over the chat's place, the chat shows over the inventory. Its button is there in small windows.
 - A click on what the Appraiser says .85 to 1.1 s after paying ends his sentence, and his menu is back at 1.3 instead of 1.8 s. Earlier clicks do nothing.
 - "Yes!" shows a moment after the question. A click before that is lost.
@@ -58,13 +72,32 @@ Each line was measured or reproduced unless it says guess. Add to it when a caus
 - Pressing the switch key while a SHAKE is up deselects it. Don't switch for every cast.
 - Catch messages can cover the button, so one sighting is enough to keep pressing Enter until hooked.
 
+## MiguRod, as measured in videos and kana's own recordings
+
+- 1.0.14 called most of a Chroma reel "Shared reel" and took the right end of the track for the fish. Each skin needs its own fish line and bar, so `migu.py` names the rod only once it has seen both.
+- All numbers on a track of 780. The bar is cut in half about 2 s into the reel.
+- With Mastery a "!" blinks every .30 s and hits about .90 s after it appears, four in a row, .2 s apart. Without it every .70 s, and about 1.9 s (rougher), three in a row.
+- A slash only counts if the bar is over its spot when it hits. None of 70 landed closer than 100 to the fish, so the cut bar dodges by staying on the fish. A full bar (310 wide) can't escape them all: replayed, 6 to 7 of 22 hit, and about 2 even with perfect foresight.
+- The counterattack's line crosses once, from either side, at about 765 a second in all ten recorded. On a slow PC its own speed comes from too few looks, so the known one fills in.
+- The dark red track of Evil Pitchfork looks like Mankind's Demise.
+- Makhroing failed in kana's game while the other skins worked. Its sample came from a blurry video with the reel at 62% of its size: in a sharp video the ends were 15.2 to 16.3 off, with a limit of 17, or 14 while the bar covers one end. The new sample is from a full-size video and is about 3 and 8 off in two sharp videos and 13 in the blurry one. Always check a skin against a second video, not only the one its sample came from.
+
 ## Still open
+
+- MiguRod was only tried on recordings, never live. Unknown: whether a right click counts as the counterattack (the wiki says so), and the timing without Mastery, since both of kana's recordings show four slashes.
+- The new Makhroing sample works in kana's game (their word, 2026-12-29). No video showed its counterattack; the meter looks the same for Chroma and Mankind's Demise.
+- Baguette is said to look like the default skin (kana). No picture of it was checked. Melodii and Time Reaper are not covered.
 
 - The keycap under the knife was only seen as SHIFT. Other keys were tried as drawings (1.0.13), and whether the game shows something else for them is unknown.
 - The game's list for Special Action Keybind is Shift (default), Ctrl, Alt, Space, Command and F, from the player's own screen.
 - Which key the Oppressor takes is from one guide: the Special Action key or a right click, like the knife.
 - Appraising was tried in the live game on one PC only, with the normal font, in windows of 1920x1017, 1600x900, 1366x768, 1280x720 and 1024x768. At 800x600 only the Appraiser works; the chat covers the inventory's button. Larger windows were only tried with enlarged pictures.
 - The lighter reading of 1.0.13 worked in the live game at 1920x1017, also with the macro slowed down four times. Looking for Big at the Appraiser took 9 s a try then, and no Big came up.
+- Enter presses the inventory's Confirm: kana saw it on 2026-12-29, on their PC. Whether it does on others is not known. If the box stays open or nothing changes before Enter has worked once, the macro clicks for the rest of the run.
+- How long Confirm needs before it takes a press, and how long its box stays open after one, was never measured live (300 ms and at most 1.2 s are guesses).
+- The appraising of 1.0.15 (2026-12-29) was only tried on pictures, from kana's game and from 20 or so videos, never live. The Shady Appraiser was never tried live, and no picture shows the name above a fish without a mutation close up.
+- From far away the name above the fish is still often unreadable (16 of 48 tries in frames of videos). The macro stops then and advises a slot of the hotbar.
+- Another macro's own window and tooltips over the inventory can hide the button or pass for Confirm.
 - A price that can't be read is left out, so the C$ shown can be a little low (868 shown, 1,018 spent).
 - The recast fix was tested on the pictures of one friend's report, not on their PC.
 - The Oppressor's parry comes from videos and was not confirmed in the live game. Unknown: whether a right click with nothing to parry costs anything, and how early the second parry counts. A video from 2026-12-24 shows a flight of 1.4 s; another from that day one of about .3 s, which is too quick for the macro.

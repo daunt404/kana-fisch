@@ -31,7 +31,7 @@ from changes import since
 import desktop
 from fishing import Settings
 from guides import Notice, ReelOverlay, draw_guides, MINT, FISH, BORDER
-from problem import Recorder, SECONDS, WEBHOOK, send
+from problem import Recorder, SECONDS, WEBHOOK, save_appraisal, send
 from profiles import CATALOG, NOTES, PREFIX, base_fraction, profile_type, rod_name, wiki_page
 from updater import VERSION, UpdateFeed, app_folder
 
@@ -49,7 +49,13 @@ SEA = '#006d70'
 # Setting, name and what the macro does for it.
 MINIGAMES = (('soul_judgement','Soul Judgement (Black Fairy)','Presses when the line crosses the middle of the knife.'),
              ('parry','Parry (Oppressor)','Moves the bar to where the ball lands and presses in time, twice.'),
-             ('falling_notes',"Falling notes (Pinion's Aria)",'Catches the notes with the bar, then goes back to the fish. It needs no key.'))
+             ('falling_notes',"Falling notes (Pinion's Aria)",'Catches the notes with the bar, then goes back to the fish. It needs no key.'),
+             ('dodge','Dodge slashes (MiguRod)','Moves the bar out of the way of each "!" before it hits. It needs no key.'),
+             ('counterattack','Counterattack (MiguRod)','Presses when the white line crosses the middle of the meter.'))
+# Minigames that press a key: the setting that moves the press, its name and limits.
+PRESS_LATER = dict(soul_judgement=('soul_ms','Press later by (ms) for Soul Judgement',-150,150),
+                   parry=('parry_ms','Press later by (ms) for Parry',-100,100),
+                   counterattack=('counter_ms','Press later by (ms) for Counterattack',-150,150))
 # What a hotkey can do, and its key unless the player picks another.
 HOTKEYS = dict(start=('Start fishing',keys.VK_F8),preview=('Preview',None),
                scan=('Scan reel',None),arrows=('Arrows on / off',None),appraise=('Appraising on / off',None))
@@ -183,6 +189,7 @@ class App:
         self.recording = False
         self.appraising = False
         self.report_file = None
+        self.failed_appraisal = None
         self.learned = None
         self.last_lock = None
         self.shown = None   # What the picture in the window shows: a reel or a message.
@@ -459,8 +466,6 @@ class App:
               wraplength=465,justify='left').pack(anchor='w',pady=(8,0))
 
     def build_minigames(self):
-        self.timing_fields = [('soul_ms','Press later by (ms) for Soul Judgement',-150,150),
-                              ('parry_ms','Press later by (ms) for Parry',-100,100)]
         body = tk.Frame(self.minigame_tab,bg=PAPER)
         body.pack(padx=18,pady=14,fill='both')
         label(body,'Minigames',17,True).pack(anchor='w',pady=(0,4))
@@ -473,16 +478,18 @@ class App:
         choice.pack(side='left',padx=10)
         label(body,"Right click works with the game's normal settings. If it doesn't for you, choose the one set as "
               'Special Action Keybind in Fisch.',9,wraplength=465,justify='left').pack(anchor='w',pady=(4,0))
-        # Falling notes presses nothing.
-        for (key,title,text),timing in zip(MINIGAMES,(*self.timing_fields,None)):
-            tk.Checkbutton(body,text=title,variable=self.values[key],command=self.save,
+        for key,title,text in MINIGAMES:
+            row = tk.Frame(body,bg=PAPER)
+            row.pack(fill='x',pady=(10,0))
+            tk.Checkbutton(row,text=title,variable=self.values[key],command=self.save,
                            bg=PAPER,fg=INK,activebackground=PAPER,
-                           font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(10,0))
+                           font=('Segoe UI',10,'bold')).pack(side='left')
+            if key in PRESS_LATER:
+                name,_,lo,hi = PRESS_LATER[key]
+                ttk.Spinbox(row,textvariable=self.values[name],from_=lo,to=hi,width=5,increment=5,
+                            font=('Segoe UI',10)).pack(side='right')
+                label(row,'Press later by (ms)',9).pack(side='right',padx=(0,8))
             label(body,text,9,wraplength=440,justify='left').pack(anchor='w',padx=(22,0))
-            if timing:
-                row = tk.Frame(body,bg=PAPER)
-                row.pack(anchor='w',padx=(22,0),pady=(4,0))
-                self.number(row,0,timing[0],'Press later by (ms)',*timing[2:],5)
         label(body,'If it presses too early, raise the number, and if too late, lower it. Below 0 it presses '
               'earlier than usual. Try steps of 20.',9,wraplength=465,justify='left').pack(anchor='w',pady=(16,0))
         label(body,'With a switch off, the macro still reels and leaves that part to you. '
@@ -504,8 +511,14 @@ class App:
                                      font=('Segoe UI',10))
         self.tries_box.pack(side='right')
         label(row,'Most tries',10,True).pack(side='right',padx=6)
-        tk.Checkbutton(body,text='Keep trying until I get it',variable=self.appraise_endless,command=self.choose_endless,
-                       bg=PAPER,fg=INK,activebackground=PAPER,font=('Segoe UI',10,'bold')).pack(anchor='w')
+        row = tk.Frame(body,bg=PAPER)
+        row.pack(fill='x')
+        tk.Checkbutton(row,text='Keep trying until I get it',variable=self.appraise_endless,command=self.choose_endless,
+                       bg=PAPER,fg=INK,activebackground=PAPER,font=('Segoe UI',10,'bold')).pack(side='left')
+        key,title,lo,hi = self.confirm_field = 'confirm_ms','Wait before Confirm (ms)',50,2000
+        ttk.Spinbox(row,textvariable=self.values[key],from_=lo,to=hi,width=7,increment=50,
+                    font=('Segoe UI',10)).pack(side='right')
+        label(row,title,10,True).pack(side='right',padx=6)
         self.tries_box.config(state='disabled' if self.appraise_endless.get() else 'normal')
         row = tk.Frame(body,bg=PAPER)
         row.pack(fill='x',pady=(8,6))
@@ -805,7 +818,7 @@ class App:
             return
         try:
             args = {k:v.get() for k,v in self.values.items()}
-            for key,title,lo,hi in self.fields+self.shake_fields+self.timing_fields:
+            for key,title,lo,hi in (*self.fields,*self.shake_fields,self.confirm_field,*PRESS_LATER.values()):
                 if not str(args[key]).removeprefix('-').isdigit() or not lo <= int(args[key]) <= hi:
                     raise ValueError(f'Set {title} between {lo} and {hi}.')
                 args[key] = int(args[key])
@@ -814,8 +827,12 @@ class App:
             self.settings = Settings(**args)
             self.live_brake_ms = self.settings.brake_ms
             self.save()
+            self.show_wanted()   # In place of an earlier complaint.
         except (ValueError, OSError) as err:
             self.status.config(text=str(err))
+            if appraising:   # Its own tab does not show the status yet.
+                self.odds.config(text=str(err))
+                self.notify(str(err))
             return
         self.preview = preview
         self.scanning = scanning
@@ -832,7 +849,15 @@ class App:
         self.picker.config(state='disabled')
 
     def report_problem(self):
-        if self.updating or self.worker or self.armed or not messagebox.askokcancel('Report a problem',
+        if self.updating or self.worker or self.armed:
+            return
+        path,self.failed_appraisal = self.failed_appraisal,None
+        if path and messagebox.askyesno('Report a problem',
+                'Appraising had to stop. The macro kept its last pictures of the game and what it read in them.\n\n'
+                'Report that? Choose No to report a problem with fishing.',parent=self.root):
+            self.send_report(path)
+            return
+        if not messagebox.askokcancel('Report a problem',
                 f'Switch to Roblox after this and fish by hand for {SECONDS} seconds.\n\n'
                 'kana macro only watches and saves pictures of the game. '
                 +('It then asks whether to send them to kana.' if WEBHOOK else 'They stay on this PC.'),parent=self.root):
@@ -857,7 +882,8 @@ class App:
         if self.appraising:
             try:
                 self.end_message = appraise.run(hwnd,self.stop,*self.plan,
-                    lambda text:self.updates.append((text,None,None,0,0,False)))
+                    lambda text:self.updates.append((text,None,None,0,0,False)),self.keep_appraisal,
+                    self.settings.confirm_ms/1000)
             except Exception as error:
                 self.end_message = str(error) or type(error).__name__
             return
@@ -879,6 +905,9 @@ class App:
         if recorder:
             self.report_file = recorder.save(self.end_message,sizes)
             self.end_message = 'Open kana macro to send it.'
+
+    def keep_appraisal(self, *seen):
+        self.failed_appraisal = save_appraisal(*seen)
 
     def send_report(self, path):
         if not WEBHOOK:

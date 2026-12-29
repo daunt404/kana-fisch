@@ -82,13 +82,15 @@ For **Mouse**, hide the rest of the game UI first: click the three dots at the t
 
 **Automatic** recognizes the guitar-shaped reel and uses its end decorations and blade marker to track it. If the hotbar shows **Black Fairy** in slot 1, the tracker displays that name during the reel. You can also select **Black Fairy** in Profiles. Use **Preview** to check the tracker.
 
-The **Minigames** tab has a switch for each extra action the macro can do: **Soul Judgement** (Black Fairy), **Parry** (Oppressor) and **Falling notes** (Pinion's Aria). All are on at first. With one off, the macro still reels and leaves that part to you.
+The **Minigames** tab has a switch for each extra action the macro can do: **Soul Judgement** (Black Fairy), **Parry** (Oppressor), **Falling notes** (Pinion's Aria), and **Dodge slashes** and **Counterattack** (MiguRod). All are on at first. With one off, the macro still reels and leaves that part to you.
 
-**Press later by** moves the press of Soul Judgement or Parry. Raise it if the macro presses too early, lower it if too late, and go below 0 to press earlier than usual. **Key to press** is **Right click**. If that doesn't work for you, choose the one set as **Special Action Keybind** in Fisch. Falling notes needs no key. Changes count from the next start.
+**Press later by** moves the press of Soul Judgement, Parry or Counterattack. Raise it if the macro presses too early, lower it if too late, and go below 0 to press earlier than usual. **Key to press** is **Right click**. If that doesn't work for you, choose the one set as **Special Action Keybind** in Fisch. Falling notes and Dodge slashes need no key. Changes count from the next start.
 
 During an active Black Fairy reel, it presses once when the moving line reaches the knife's center. The tracker sets the outer lane width when it acquires the reel at the current game size, then follows its position through shake while measuring the moving catch bar separately.
 
 **Parry:** the **Oppressor** also has its own tracker. When the landing mark shows, the tracker moves the bar there and right-clicks while the mark glows. It then follows the ball through the air and does the same for the second parry. Balls that hop very low and far leave too little time for the second one. Skins of this rod are not recognized.
+
+**MiguRod** has its own tracker for the default look and the Golden, Makhroing, Boukar, Chroma, Baguette and Mankind's Demise skins. Other skins use the general tracker, without the two extra actions. When a **!** shows on the track, the macro moves the bar off that spot before the slash hits, then goes back to the fish. A wide bar can't always get away in time. If every slash missed, the counterattack's meter appears, and the macro presses when the white line crosses its middle.
 
 During the shark effect, Black Fairy can use the visible blade tip and the grip at the center of the catch bar. A tilde before the width means the center is visible and one or both ends are inferred. If the fish and catch bar disappear while the lane is still visible, only the blue border arrows stay up.
 
@@ -107,14 +109,14 @@ For moving colour gradients, both Automatic and manual profiles look for the out
 
 ## Appraising
 
-The **Appraising** tab appraises the fish in your hand again and again until it has one of the mutations you ticked. Choose **Inventory (gamepass)** if you own Appraise Anywhere. Choose **Appraiser (NPC)** if not, and stand next to him.
+The **Appraising** tab appraises the fish in your hand again and again until it has one of the mutations you ticked. Choose **Inventory (gamepass)** if you own Appraise Anywhere. Choose **Appraiser (NPC)** if not, and stand next to him. The Drowned and the Shady Appraiser work too; the Shady one takes S$.
 
 1. Search and tick one or more mutations. The list shows the chance of each try and what it does to the value, from the [Fisch Wiki](https://fischipedia.org/wiki/Appraiser). Those marked **In its event** only come up while their event runs.
-2. Set **Most tries**, or switch on **Keep trying until I get it**. Every try costs C$, 30% of the fish's price, and replaces the mutation the fish has.
-3. Hold the fish. For the inventory, also type its name in the search there, so that it shows. For the NPC, turn the camera so you can read the name above the fish.
+2. Set **Most tries**, or switch on **Keep trying until I get it**. Every try costs C$, 30% of the fish's price, and replaces the mutation the fish has. **Wait before Confirm** is for the inventory: how long its Confirm button shows before the macro presses it, 300 ms at first. It presses Enter. If that doesn't work from the start, it clicks the button instead until you start again. If presses get lost on a slow PC, set it higher. The macro notices when the box stays open and presses again, up to three times, without counting a try.
+3. Hold the fish. Best put it in one of the nine slots at the bottom, where its name can be read in any light. If not: for the inventory, type its name in the search there, so that it shows. For the NPC, stand close with the name above the fish in view.
 4. Click **Start appraising** and switch to Roblox within 12 seconds, or press the hotkey you chose in the **Settings** tab. **F10** or the same hotkey stops.
 
-The macro reads the game's text with the text reader built into Windows, on your PC. After each payment it reads the fish's name and the note at the lower right. It stops if it can't tell what the fish got, so it doesn't appraise a good fish away. If Windows has no text reader, add English under Settings > Time & Language > Language.
+The macro reads the game's text with the text reader built into Windows, on your PC. After each payment it reads the fish's name and the note at the lower right. It stops if it can't tell what the fish got, so it doesn't appraise a good fish away, and says why. **Report a problem** then offers to send kana its last pictures of the game and what it read in them. If Windows has no text reader, add English under Settings > Time & Language > Language.
 
 ## Updates
 

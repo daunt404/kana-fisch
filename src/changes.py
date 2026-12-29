@@ -5,6 +5,20 @@
 from updater import version_key
 
 CHANGES = {
+    '1.0.15': (
+        'MiguRod: follows its reel in the default, Golden, Makhroing, Boukar, Chroma, Baguette '
+        "and Mankind's Demise skins.",
+        'MiguRod: dodges the slashes and presses the counterattack. The Minigames tab has a switch for each.',
+        'Appraising: reads the fish in bright and colorful places, such as snow, and from more distances.',
+        "Appraising at the Appraiser works wherever you stand next to him, also at the Drowned and the Shady Appraiser, "
+        'who takes S$.',
+        'Appraising from the inventory works next to the Appraiser, and no longer closes an inventory that is open.',
+        'Appraising from the inventory: presses Enter for Confirm, or clicks it if Enter does nothing, and you choose '
+        'how long it waits before that. A press the game does not take is repeated and no longer counts as a try, and the cursor goes straight back to Appraise Fish.',
+        'Appraising from the inventory is faster: it clicks Appraise Fish as soon as the fish has changed, and names '
+        'it does not know no longer hold it up. The tab shows how many seconds each try takes.',
+        'Appraising says why it stopped. Report a problem can then send what it saw.',
+    ),
     '1.0.14': (
         'Oppressor: the second parry no longer comes too early.',
         'Soul Judgement and Parry no longer depend on Brake lead on slow laptops either.',

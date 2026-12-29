@@ -8,6 +8,7 @@ import cv2 as cv
 import numpy as np
 
 import blade
+import migu
 import oppressor
 from scanner import SPAN, difference, find_lane, find_line, reel_roi, track_width
 from profiles import CATALOG, Gallery, identify_gallery, reel_art, shown_at
@@ -15,8 +16,8 @@ from tracker import prompts
 
 
 def guitar(frame, scale=1.):
-    """How well one of the two guitar-shaped reels shows, or 0."""
-    return max(blade.guitar(frame,scale),oppressor.guitar(frame,scale))
+    """How well a reel with its own reader shows, or 0."""
+    return max(reel.guitar(frame,scale) for reel in (blade,oppressor,migu))
 
 
 def few(hits):
@@ -199,7 +200,7 @@ class ReelCue:
         if self.zoom!=1:
             frame = cv.resize(frame,None,fx=1/self.zoom,fy=1/self.zoom,
                               interpolation=cv.INTER_AREA if self.zoom>1 else cv.INTER_CUBIC)
-        if self.rod in (None,'Black Fairy','Oppressor') and guitar(frame):
+        if self.rod in (None,'Black Fairy','Oppressor','MiguRod') and guitar(frame):
             return True
         self.turn += 1
         if self.matches_art(frame):

@@ -21,6 +21,7 @@ from fishing import Fishing
 from hotbar import HotbarMemory, RodGuard, rod_equipped, strip
 from hook import HookMeter, NoteWatch, ReelCue, ReelPresence, ReelSize
 from judgement import SoulJudgement, knife_marker
+from migu import Counterattack, Slashes, counter_line
 from oppressor import Parry
 from tracker import Caption, CatchNotice, Reading, ShakeFinder, Tracker, navigated
 from scanner import SPAN, ScanSession, reel_roi, track_width
@@ -431,13 +432,15 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
     hotbar = Capture((0,h-strip(h),w,h),hwnd) if not scanning else nullcontext()
     judgement = SoulJudgement(settings.soul_ms/1000) if settings.soul_judgement and not preview else None
     parry = Parry(settings.parry_ms/1000) if settings.parry and not preview else None
+    slashes = Slashes() if settings.dodge and not preview else None
+    counter = Counterattack(settings.counter_ms/1000) if settings.counterattack and not preview else None
     def strike(due):
         """Click early by as much as clicks act late, and don't leave it to the next look if that would come too late."""
         early = due-loop.controller.lead-time.perf_counter()
         if early<1.5*max(.02,loop.controller.pace):
             stop.wait(max(0,early))
             return mouse.special_action(settings.special_key)
-    ability_capture = Capture((w//4,int(h*.38),3*w//4,int(h*.74)),hwnd) if judgement else nullcontext()
+    ability_capture = Capture((w//4,int(h*.38),3*w//4,int(h*.74)),hwnd) if judgement or counter else nullcontext()
     refresh = scan = start
     watch = ViewWatch()
     fps, frames = 0, 0
@@ -579,7 +582,11 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                     if parry.hit:
                         parry.follow(sky.grab(),tick,tracker.zoom,left_end+small.x-sky.x,row+small.y-sky.y)
                     falling = parry.notes(now,reel.half)
-                down = loop.step(now,reading,caught,rod_status,hooked,falling if reading else (),tick)
+                migu,avoid = loop.last_seen is not None and tracker.migu,()
+                if migu and slashes:
+                    slashes.look(migu[0].marks,tick,loop.controller.pace,migu[0].fish)
+                    avoid = slashes.coming(now)
+                down = loop.step(now,reading,caught,rod_status,hooked,falling if reading else (),tick,avoid=avoid)
                 if rod and loop.mode == 'Reeling' and before != 'Reeling':
                     name = rod.rod_name
                     rod = RodGuard(verified=True)
@@ -594,6 +601,10 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                         judgement = SoulJudgement(settings.soul_ms/1000)
                     if parry:
                         parry.reset()
+                    if slashes:
+                        slashes.reset()
+                    if counter:
+                        counter = Counterattack(settings.counter_ms/1000)
                     tracker = Tracker((w,h),profile,scans,drawn)
                     if rod and not tracker.profile:
                         tracker.scanner.equipped_rod = rod.rod_name
@@ -629,6 +640,12 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                     if due and strike(due):
                         parry.clicked(max(due,now+loop.controller.lead))
                         state += ' / Parry'
+                if migu and counter and loop.last_seen is not None:
+                    span = SPAN*tracker.zoom
+                    due = counter.due(tick,counter_line(ability.grab(),migu[1]+span/2+small.x-ability.x,span))
+                    if due and strike(due):
+                        counter.fired = True
+                        state += ' / Counterattack'
                 # Only confirmed reels get arrows. Suppress scenery and
                 # result-screen matches throughout the reset and next cast.
                 visible = reading if scanning or loop.mode == 'Reeling' else None

@@ -11,6 +11,7 @@ import time
 
 import cv2 as cv
 import numpy as np
+from migu import CLEAR, UNSURE, Escape
 from profiles import shown_at
 from scanner import SPAN, Scanner, reel_roi, track_width, fill_bounds, find_bar, follow_reel, gradient_bounds, line_core
 from occlusion import Occlusion
@@ -678,7 +679,8 @@ class Tracker:
                     self.selected = name
                     return result
         if found:
-            held = (self.scanner.oppressor.guessed if self.scanner.oppressor.found else
+            own = next((reel for reel in (self.scanner.oppressor,self.scanner.migu) if reel.found),None)
+            held = (own.guessed if own else
                     self.scanner.matched_art and self.scanner.gallery and self.scanner.gallery.held)
             return Reading(*found,profile_name=self.scanner.rod or self.scanner.detected or '',
                            estimated=bool(held),estimated_width=self.scanner.blade.inferred_width)
@@ -760,8 +762,15 @@ class Tracker:
     @property
     def oppressor(self):
         """The Oppressor's reel, and where its track starts and its middle row on screen."""
-        reel = None if self.profile else self.scanner.oppressor
-        if reel and reel.place:
+        return self.own(self.scanner.oppressor) if not self.profile else None
+
+    @property
+    def migu(self):
+        """The same for MiguRod."""
+        return self.own(self.scanner.migu) if not self.profile else None
+
+    def own(self, reel):
+        if reel.place:
             return reel,*(v*self.zoom for v in reel.place)
 
     def custom(self, frame,dy,previous):
@@ -878,7 +887,7 @@ class Controller:
     # Requiem snaps the line when clicks follow too quickly, and every click
     # with the fish on the bar adds progress if the last was not long ago.
     HABITS = {'Requiem':(.28,.50,1.),"Pinion's Aria":(.030,None,1.7),
-              'Oppressor':(.030,None,1.3)}
+              'Oppressor':(.030,None,1.3),'MiguRod':(.030,None,1.3)}
 
     def __init__(self, brake_ms=100):
         self.brake_ms = brake_ms
@@ -897,6 +906,7 @@ class Controller:
         # A PC that looks slowly also runs the game slowly, so clicks act later.
         self.late = self.timed = 0
         self.guesses = {late:[None,0,0] for late in self.LATE}
+        self.escape = None   # The plan to dodge slashes, while one is needed.
 
     @property
     def delay(self):
@@ -922,10 +932,13 @@ class Controller:
             self.shortest,self.longest,pull = self.HABITS.get(rod,(self.SHORTEST,None,1.))
             self.pull = self.PULL*pull
 
-    def step(self, reading, now, notes=(), seen=None):
-        """Return the button state to send for this frame, whose picture was taken at `seen`."""
+    def step(self, reading, now, notes=(), seen=None, avoid=()):
+        """Return the button state to send for this frame, whose picture was taken at `seen`.
+
+        The bar has to be at the `notes` in time, and must not be at the places to `avoid`.
+        """
         self.suit(reading.profile_name)
-        want = self.decide(reading,now,notes,now if seen is None else seen)!=self.inverted
+        want = self.decide(reading,now,notes,now if seen is None else seen,avoid)!=self.inverted
         if now-self.changed>=self.RESPONSE and want==self.sent and self.ignored(reading,now):
             # The game missed the last click. Send it again. If that did not
             # help either, a rod that swaps its controls has just done so.
@@ -1059,7 +1072,27 @@ class Controller:
         self.learn(reading,now)
         return center,fish,half
 
-    def decide(self, reading, now, notes, seen):
+    def dodge(self, center, speed, target, moving, half, low, high, avoid):
+        """Whether to hold so that no slash meets the bar, or None if following the fish does it anyway."""
+        avoid = [(x,wait-self.delay) for x,wait in avoid if wait>self.delay-UNSURE]
+        position,fast,now,step = center,speed,0.,.02
+        last = max((wait for _,wait in avoid),default=0)+UNSURE
+        while now<=last:
+            if any(abs(now-wait)<=UNSURE and abs(x-position)<half+CLEAR for x,wait in avoid):
+                break
+            gap = min(high,max(low,target+moving*min(now,.2)))-position
+            closing = (moving if now<.2 else 0)-fast
+            position,fast = self.coast(position,fast,self.pull if gap+closing*abs(closing)/(1.8*self.pull)>0 else -self.pull,half,step)
+            now += step
+        else:
+            self.escape = None
+            return None
+        pull = round(self.pull,1)
+        if not self.escape or abs(self.escape.half-half)>.006 or self.escape.pull!=pull:
+            self.escape = Escape(half,pull)
+        return self.escape.hold(center,speed,target+.15*moving,avoid)
+
+    def decide(self, reading, now, notes, seen, avoid=()):
         """Whether to hold, judged for the moment a click would take effect."""
         center,fish,half = self.follow(reading,seen)
         # A slow PC needs a while to read a picture. The game went on meanwhile.
@@ -1083,6 +1116,9 @@ class Controller:
             if wait-self.delay<=travel:
                 target,moving = near,0
             break
+        hold = self.dodge(center,speed,target,moving,half,low,high,avoid) if avoid else None
+        if hold is not None:
+            return hold
         if self.longest:
             return self.rhythm(center,speed,target,moving,half,now)
         pace = self.pace

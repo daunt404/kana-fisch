@@ -1786,7 +1786,7 @@ class TrackingTests(unittest.TestCase):
                     return first
                 return second if clock[0] >= 1.4 else None
             tracker.return_value.locate.side_effect = locate
-            tracker.return_value.blade = tracker.return_value.oppressor = None
+            tracker.return_value.blade = tracker.return_value.oppressor = tracker.return_value.migu = None
             capture.return_value.__enter__.return_value.grab.side_effect = grab
             stop = threading.Event()
             def report(*args):
@@ -1838,6 +1838,15 @@ class TrackingTests(unittest.TestCase):
                     api.SetCursorPos.assert_not_called()
                     api.mouse_event.assert_not_called()
 
+    def test_the_minigames_tab_has_every_switch(self):
+        defaults = Settings()
+        switches = {key for key,*_ in fisch.MINIGAMES}
+        self.assertEqual(switches,{'soul_judgement','parry','falling_notes','dodge','counterattack'})
+        self.assertTrue(all(getattr(defaults,key) is True for key in switches))
+        self.assertEqual({key:name for key,(name,*_) in fisch.PRESS_LATER.items()},
+                         dict(soul_judgement='soul_ms',parry='parry_ms',counterattack='counter_ms'))
+        self.assertTrue(all(getattr(defaults,name)==0 for name,*_ in fisch.PRESS_LATER.values()))
+
     def test_each_minigame_has_its_own_switch(self):
         parts = dict(soul_judgement='SoulJudgement',parry='Parry',falling_notes='NoteWatch')
         for off in (None,*parts):
@@ -1860,7 +1869,7 @@ class TrackingTests(unittest.TestCase):
                 api.GetCursorPos.return_value = (0,0)
                 gui.WindowFromPoint.return_value = 99
                 capture.return_value.__enter__.return_value.grab.return_value = np.zeros((300,1920,3),np.uint8)
-                tracker.return_value.blade = tracker.return_value.oppressor = None
+                tracker.return_value.blade = tracker.return_value.oppressor = tracker.return_value.migu = None
                 tracker.return_value.locate.return_value = Reading(800,1000,900.,150,780,570,"Pinion's Aria")
                 with suppress(InterruptedError):
                     desktop.run(99,settings,None,False,stop,report)
@@ -2216,6 +2225,17 @@ class TrackingTests(unittest.TestCase):
         self.assertIn('facts.json',names)
         self.assertEqual(states['end'],'Roblox looks blank.')
         self.assertEqual(states['states'][0][1],'Reeling')
+
+    def test_a_failed_appraisal_keeps_what_was_seen_and_read(self):
+        scene = np.random.default_rng(1).integers(0,255,(54,96,3),np.uint8)
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(problem,'app_folder',return_value=Path(folder)),
+              patch.object(problem,'facts',side_effect=RuntimeError('gone'))):
+            path = problem.save_appraisal(99,[(1.5,scene),(2.5,scene)],[(2.4,'read',[0,0,9,9],['Mullet'])],{'method':'x'},'Stopped to be safe')
+            with ZipFile(path) as report:
+                names,states = report.namelist(),json.loads(report.read('states.json'))
+        self.assertEqual([name for name in names if name.endswith('.jpg')],['000-001.5-look.jpg','001-002.5-look.jpg'])
+        self.assertEqual((states['end'],states['method'],states['log'][0][3]),('Stopped to be safe','x',['Mullet']))
 
     def test_report_is_sent_and_shrinks_to_fit(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(problem,'LIMIT',9000):

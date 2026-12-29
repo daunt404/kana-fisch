@@ -25,7 +25,7 @@ NOTES = {
     'Ancient Idol Rod': 'Progress can reverse during the curse. Watch the bar closely.',
     'Tryhard Rod': 'Needs positive Control bonuses to make the bar visible.',
     'Record Breaker': 'Special timing prompts still need your input.',
-    'MiguRod': 'Counterattacks still need your input.',
+    'MiguRod': 'Dodges the slashes and times the counterattack. Minigames has a switch for each.',
     'Steampunk Rod': 'Release the kinetic meter manually.',
     'Oppressor': 'Moves the bar to where the ball lands and parries it. Minigames has a switch for that.',
     'Black Fairy': 'Times the knife by itself. Minigames has a switch for that.',

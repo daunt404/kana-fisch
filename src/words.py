@@ -16,6 +16,9 @@ import cv2 as cv
 
 Word = namedtuple('Word','text box')
 Line = namedtuple('Line','text box words')
+# For letters with a dark outline, in place of `colored`: how dark the outline is at most next to the brightest around it,
+# and how tall a line is after the enlargement.
+Outlined = namedtuple('Outlined','dark tall')
 
 # Seconds before a read is given up.
 TIMEOUT = 5
@@ -187,10 +190,35 @@ def _wait(operation):
         return result
 
 
+def cut_out(image, scale, outlined):
+    """The enlarged letters in white on black. The outline cuts them off from the scenery, however bright that is."""
+    unit = outlined.tall/21
+    def around(size, kind=cv.MORPH_ELLIPSE):
+        size = max(1,round(size*unit))*2+1
+        return cv.getStructuringElement(kind,(size,size))
+    gray = image if image.ndim==2 else image[:,:,:3].max(axis=2)
+    gray = cv.resize(gray,None,fx=scale,fy=scale,interpolation=cv.INTER_CUBIC if scale>1 else cv.INTER_AREA)
+    bright = cv.GaussianBlur(cv.dilate(gray,around(2)),(0,0),1.33*unit)
+    _,parts,sizes,_ = cv.connectedComponentsWithStats(np.uint8(gray>outlined.dark*bright),connectivity=4)
+    # Nothing in a name is as large as this. The first part is the outline itself.
+    large = (sizes[:,3]>33*unit)|(sizes[:,2]>43*unit)
+    large[0] = False
+    scenery = cv.dilate(np.uint8(large[parts]),around(1.17))
+    dark = cv.GaussianBlur(cv.erode(gray,around(2,cv.MORPH_RECT)),(0,0),1.33*unit)
+    letters = np.where(scenery>0,np.minimum(dark,gray),gray)
+    # Dark names become as white as the others.
+    light = cv.GaussianBlur(cv.dilate(letters,around(2.67,cv.MORPH_RECT)),(0,0),1.6*unit).astype(np.float32)
+    return np.uint8(np.clip((letters.astype(np.float32)-dark)/np.maximum(light-dark,14)*255,0,255))
+
+
 def _prepare(image, scale, limit, colored):
     """The gray picture to read, with its enlargement and the added edge."""
     # Measured on the game's pictures: sharpened green reads white text best, and the
     # brightest channel reads the colored names on a line of their own.
+    if isinstance(colored,Outlined):
+        height,width = image.shape[:2]
+        gray = cut_out(image,min(scale,(limit-40)/max(width,height)),colored)
+        return (cv.copyMakeBorder(gray,20,20,20,20,cv.BORDER_CONSTANT),gray.shape[1]/width,gray.shape[0]/height,20)
     if image.ndim==2:
         gray = image
     elif colored:
@@ -218,7 +246,7 @@ def _box(boxes):
 
 def read(image_bgr, scale=None, colored=False):
     """The lines of text in the picture, boxes in its own pixels. `colored` is for a
-    tight crop of a line with colored words; it reads plain screens worse."""
+    tight crop of a line with colored words; it reads plain screens worse. Or see `Outlined`."""
     dll,engine,limit,buffers,bitmaps = _ready()
     if not image_bgr.size:
         return []

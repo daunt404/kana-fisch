@@ -59,6 +59,21 @@ def send(path, note):
         return json.load(answer)
 
 
+def save_appraisal(hwnd, pictures, log, state, end):
+    """Keep what appraising saw and read when it had to stop, for the same report."""
+    path = app_folder()/'kana report.zip'
+    try:
+        about = facts(hwnd)
+    except Exception as error:   # The game may be gone.
+        about = dict(version=VERSION,trouble=repr(error))
+    with ZipFile(path,'w',ZIP_DEFLATED) as report:
+        report.writestr('facts.json',json.dumps(about,indent=1))
+        for number,(when,pixels) in enumerate(pictures):
+            report.writestr(f'{number:03d}-{when:05.1f}-look.jpg',cv.imencode('.jpg',pixels,[cv.IMWRITE_JPEG_QUALITY,92])[1].tobytes())
+        report.writestr('states.json',json.dumps(dict(end=end,**state,log=list(log)),indent=1,default=str))
+    return path
+
+
 def facts(hwnd):
     user = ctypes.windll.user32
     x,y = gui.ClientToScreen(hwnd,(0,0))
