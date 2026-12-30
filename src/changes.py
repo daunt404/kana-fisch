@@ -5,6 +5,11 @@
 from updater import version_key
 
 CHANGES = {
+    '1.0.16': (
+        'Appraising starts and stops with F4, unless you chose another key. The Stop button now shows that key. '
+        'Change or remove it in the Settings tab.',
+        'Lighter on slow laptops: less work while looking for SHAKE, when a reel starts and while reeling.',
+    ),
     '1.0.15': (
         'MiguRod: follows its reel in the default, Golden, Makhroing, Boukar, Chroma, Baguette '
         "and Mankind's Demise skins.",

@@ -33,7 +33,7 @@ from fishing import Settings
 from guides import Notice, ReelOverlay, draw_guides, MINT, FISH, BORDER
 from problem import Recorder, SECONDS, WEBHOOK, save_appraisal, send
 from profiles import CATALOG, NOTES, PREFIX, base_fraction, profile_type, rod_name, wiki_page
-from updater import VERSION, UpdateFeed, app_folder
+from updater import VERSION, UpdateFeed, app_folder, version_key
 
 
 CONFIG = app_folder()/'rods.json'
@@ -58,7 +58,7 @@ PRESS_LATER = dict(soul_judgement=('soul_ms','Press later by (ms) for Soul Judge
                    counterattack=('counter_ms','Press later by (ms) for Counterattack',-150,150))
 # What a hotkey can do, and its key unless the player picks another.
 HOTKEYS = dict(start=('Start fishing',keys.VK_F8),preview=('Preview',None),
-               scan=('Scan reel',None),arrows=('Arrows on / off',None),appraise=('Appraising on / off',None))
+               scan=('Scan reel',None),arrows=('Arrows on / off',None),appraise=('Appraising on / off',keys.VK_F4))
 # These have a fixed job here or in the game, or can't be a hotkey alone.
 RESERVED = {keys.VK_F2:'adjusts the brake',keys.VK_F3:'adjusts the brake',keys.VK_F6:'opens the manual selection',
             keys.VK_F10:'stops fishing',keys.VK_RETURN:'presses SHAKE',0xDC:'switches navigation',
@@ -78,8 +78,11 @@ def key_name(code):
     return text.value.title() or f'Key {code}'
 
 
-def read_hotkeys(saved):
+def read_hotkeys(saved, seen=VERSION):
     """The player's keys. Anything odd in the file falls back to the default."""
+    if isinstance(saved,dict) and saved.get('appraise') is None and (seen is None or version_key(seen)<(1,0,16)):
+        # Appraising had no key then, and every settings file says so.
+        saved = {name:code for name,code in saved.items() if name!='appraise'}
     found = {}
     for name,(_,default) in HOTKEYS.items():
         code = saved.get(name,default) if isinstance(saved,dict) else default
@@ -200,7 +203,7 @@ class App:
             saved = json.loads(CONFIG.read_text(encoding='utf-8'))
             self.profiles = saved['profiles']
         self.scans = saved.get('scans',[])
-        self.hotkeys = read_hotkeys(saved.get('hotkeys'))
+        self.hotkeys = read_hotkeys(saved.get('hotkeys'),saved.get('seen'))
         self.arrows = tk.BooleanVar(value=saved.get('arrows',True))
         self.auto_update = tk.BooleanVar(value=saved.get('auto_update') is not False)
         # Start existing installations in Automatic once. An explicit
@@ -376,6 +379,9 @@ class App:
         code = self.hotkeys[name]
         return text if code is None else f'{text}    {key_name(code)}'
 
+    def appraise_stop_key(self):
+        return key_name(self.hotkeys['appraise'] or keys.VK_F10)
+
     def show_hotkeys(self,message='Click a key to change it.'):
         self.binding = None
         for name,widget in self.key_buttons.items():
@@ -388,6 +394,8 @@ class App:
         self.arrows_box.config(text=self.with_key('Arrows','arrows'))
         if not (self.worker or self.armed):
             self.appraise_button.config(text=self.with_key('Start appraising','appraise'))
+        else:
+            self.appraise_button.config(text=f'Stop    {self.appraise_stop_key()}')
 
     def wait_for_key(self,name):
         self.show_hotkeys(f'Press the new key for {HOTKEYS[name][0]}. Esc cancels.')
@@ -556,7 +564,7 @@ class App:
         self.appraise_status = label(body,'',10,True,wraplength=465,justify='left')
         self.appraise_status.pack(fill='x',pady=(8,0))
         label(body,'Hold the fish first. For the inventory, search for it there so it shows. For the NPC, stand next to '
-              'him. Every try costs C$ and replaces the mutation the fish has. F10 stops.',9,
+              'him. Every try costs C$ and replaces the mutation the fish has. Its hotkey or F10 stops.',9,
               wraplength=465,justify='left').pack(anchor='w',pady=(6,0))
         self.show_wanted()
 
@@ -840,11 +848,12 @@ class App:
         self.recording = False
         self.learned = None
         self.armed = time.monotonic()+12
-        self.status.config(text='Switch to Roblox within 12 seconds. F10 cancels.')
+        self.status.config(text='Switch to Roblox within 12 seconds. '
+                           f'{self.appraise_stop_key() if appraising else "F10"} cancels.')
         self.start_button.config(text='Stop    F10',bg='#9c3d2e')
         self.view_button.config(state='disabled')
         self.scan_button.config(state='disabled')
-        self.appraise_button.config(text='Stop    F10',bg='#9c3d2e')
+        self.appraise_button.config(text=f'Stop    {self.appraise_stop_key()}',bg='#9c3d2e')
         self.report_button.config(state='disabled')
         self.picker.config(state='disabled')
 
@@ -1040,6 +1049,8 @@ class App:
                 if k is not None and win32api.GetAsyncKeyState(k) & 0x8000}
         pressed = held-self.previous_keys
         self.previous_keys = held
+        if win32api.GetAsyncKeyState(keys.VK_MENU) & 0x8000:
+            pressed.discard(keys.VK_F4)   # Alt+F4 closes a window.
         if keys.VK_F10 in held and (self.armed or self.worker):
             self.cancel()
         elif self.root.grab_current() is None and not self.binding:

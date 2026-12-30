@@ -17,7 +17,10 @@ from tracker import prompts
 
 def guitar(frame, scale=1.):
     """How well a reel with its own reader shows, or 0."""
-    return max(reel.guitar(frame,scale) for reel in (blade,oppressor,migu))
+    # They are in the middle. The widest takes 1070 columns with the room to look for its ends.
+    side = max(0,frame.shape[1]//2-round(560*scale))
+    middle = frame[:,side:frame.shape[1]-side]
+    return max(blade.guitar(middle,scale),oppressor.guitar(middle,scale),migu.guitar(frame,scale))
 
 
 def few(hits):

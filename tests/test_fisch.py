@@ -1838,6 +1838,35 @@ class TrackingTests(unittest.TestCase):
                     api.SetCursorPos.assert_not_called()
                     api.mouse_event.assert_not_called()
 
+    def test_the_catch_text_is_rarely_looked_for_while_nothing_can_be_caught(self):
+        # It once cost a third as much as the search for SHAKE.
+        for known,shown,least,most in ((True,False,9,14),(True,True,22,34),(False,False,22,34)):
+            stop,now,looks = threading.Event(),0.,[]
+            def visible(notice, image):
+                notice.known = 1. if known else None
+                looks.append(now)
+                return shown
+            def advance(delay):
+                nonlocal now
+                now += max(.01,delay)
+                if now>3:
+                    stop.set()
+            with (patch.object(desktop,'geometry',return_value=(0,0,1920,1017)),
+                  patch.object(desktop,'win32api') as api, patch.object(desktop,'gui') as gui,
+                  patch.object(desktop,'Capture'), patch.object(desktop,'Tracker') as tracker,
+                  patch.object(desktop.CatchNotice,'visible',visible),
+                  patch.object(desktop.HookMeter,'confirm',return_value=False),
+                  patch.object(desktop.ReelCue,'confirm',return_value=False),
+                  patch.object(desktop,'rod_equipped',return_value=None),
+                  patch.object(desktop.Caption,'visible',return_value=True),
+                  patch.object(desktop.time,'perf_counter',side_effect=lambda:now),
+                  patch.object(stop,'wait',side_effect=advance)):
+                gui.GetForegroundWindow.return_value = gui.WindowFromPoint.return_value = 99
+                api.GetAsyncKeyState.return_value = 0
+                tracker.return_value.locate.return_value = None
+                desktop.run(99,Settings(cast=False,shake=False,auto_equip=False),None,False,stop,lambda *_:None)
+            self.assertTrue(least<=len(looks)<=most,(known,shown,len(looks)))
+
     def test_the_minigames_tab_has_every_switch(self):
         defaults = Settings()
         switches = {key for key,*_ in fisch.MINIGAMES}
@@ -2145,16 +2174,60 @@ class TrackingTests(unittest.TestCase):
         self.assertEqual(done.stdout.strip(),'2',done.stderr)
 
     def test_hotkeys_from_the_settings_file(self):
-        f8 = fisch.keys.VK_F8
-        nothing = dict(start=f8,preview=None,scan=None,arrows=None,appraise=None)
-        self.assertEqual(fisch.read_hotkeys(None),nothing,'only Start has a key at first')
+        f8,f4 = fisch.keys.VK_F8,fisch.keys.VK_F4
+        nothing = dict(start=f8,preview=None,scan=None,arrows=None,appraise=f4)
+        self.assertEqual(fisch.read_hotkeys(None),nothing,'only Start and Appraising have a key at first')
         self.assertEqual(fisch.read_hotkeys(dict(start=None,preview=ord('P'))),
-                         dict(start=None,preview=ord('P'),scan=None,arrows=None,appraise=None))
+                         dict(start=None,preview=ord('P'),scan=None,arrows=None,appraise=f4))
         # The same key twice, a reserved one and nonsense.
         self.assertEqual(fisch.read_hotkeys(dict(start=65,preview=65,scan='x',arrows=fisch.keys.VK_F10)),
-                         dict(start=65,preview=None,scan=None,arrows=None,appraise=None))
+                         dict(start=65,preview=None,scan=None,arrows=None,appraise=f4))
         self.assertEqual([fisch.key_name(k) for k in (f8,None,fisch.keys.VK_LEFT,fisch.keys.VK_NUMPAD4)],
                          ['F8','None','Left','Num 4'])
+
+    def test_appraising_gets_its_new_key_once(self):
+        # Before 1.0.16 it had none, and the settings file says so for everyone.
+        f4 = fisch.keys.VK_F4
+        def key(seen,**saved):
+            return fisch.read_hotkeys(dict(saved),seen)['appraise']
+        for seen in (None,'1.0.13','1.0.15'):
+            self.assertEqual(key(seen,appraise=None),f4)
+        self.assertIsNone(key('1.0.16',appraise=None),'removed by the player')
+        self.assertEqual(key('1.0.15',appraise=ord('K')),ord('K'))
+        self.assertIsNone(key('1.0.15',start=f4,appraise=None),'the player uses F4 for something else')
+
+    def key_app(self,**hotkeys):
+        app = fisch.App.__new__(fisch.App)
+        for name in ('root','status','overlay','start_button','view_button','scan_button','appraise_button',
+                     'arrows_box','report_button','picker','key_help','odds','tabs'):
+            setattr(app,name,Mock())
+        app.key_buttons,app.hotkeys = {},fisch.read_hotkeys(hotkeys)
+        app.worker = app.armed = app.binding = None
+        return app
+
+    def test_the_stop_button_names_the_appraising_key(self):
+        for hotkeys,stop in (({},'Stop    F4'),(dict(appraise=ord('K')),'Stop    K'),(dict(appraise=None),'Stop    F10')):
+            app = self.key_app(**hotkeys)
+            app.armed = 1.
+            app.show_hotkeys()
+            self.assertEqual(app.appraise_button.config.call_args.kwargs['text'],stop)
+            app.armed = None
+            app.show_hotkeys()
+            self.assertTrue(app.appraise_button.config.call_args.kwargs['text'].startswith('Start appraising'))
+
+    def test_closing_a_window_with_alt_f4_does_not_start_appraising(self):
+        for alt in (True,False):
+            app = self.key_app()
+            app.root.grab_current.return_value = None
+            app.previous_keys,app.next_shield,app.toggle = set(),float('inf'),Mock(side_effect=StopIteration)
+            down = {fisch.keys.VK_F4}|({fisch.keys.VK_MENU} if alt else set())
+            with (patch.object(fisch.win32api,'GetAsyncKeyState',side_effect=lambda k:0x8000 if k in down else 0),
+                  patch.object(desktop,'game_window',return_value=1)):
+                try:
+                    app.update()
+                except (StopIteration,AttributeError):
+                    pass   # The rest of the window is not there.
+            self.assertEqual(app.toggle.call_count,0 if alt else 1)
 
     def test_window_reopens_where_it_was_left(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(fisch,'PLACE',Path(folder)/'new'/'window.json'):

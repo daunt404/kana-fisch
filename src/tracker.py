@@ -179,28 +179,36 @@ def summit(scores):
 
 
 class ScreenViews:
-    """Smaller and gray versions of one picture, each made once and only if needed."""
-    def __init__(self, frame):
+    """Smaller and gray versions of one picture, each made once and only if needed.
+
+    `memory` keeps the arrays for the next picture, since new ones this large cost more time than what is done in them.
+    """
+    def __init__(self, frame, memory=None):
         self.frame = frame
         self.rings = {}
+        self.memory = {} if memory is None else memory
+
+    def kept(self, name, make, *args, **more):
+        self.memory[name] = make(*args,dst=self.memory.get(name),**more)
+        return self.memory[name]
 
     @cached_property
     def gray(self):
-        return cv.cvtColor(self.frame,cv.COLOR_BGR2GRAY)
+        return self.kept('gray',cv.cvtColor,self.frame,cv.COLOR_BGR2GRAY)
 
     @cached_property
     def half(self):
         height,width = self.frame.shape[:2]
-        return cv.resize(self.frame[:height&-2,:width&-2],(width//2,height//2),interpolation=cv.INTER_AREA)
+        return self.kept('half',cv.resize,self.frame[:height&-2,:width&-2],(width//2,height//2),interpolation=cv.INTER_AREA)
 
     @cached_property
     def half_gray(self):
-        return cv.cvtColor(self.half,cv.COLOR_BGR2GRAY)
+        return self.kept('half gray',cv.cvtColor,self.half,cv.COLOR_BGR2GRAY)
 
     def ring(self, level):
         """Where the picture, halved this many times, has the color of the ring, from 0 to 255."""
         if level not in self.rings:
-            self.rings[level] = ring_tint(self.half) if level==1 else cv.resize(
+            self.rings[level] = ring_tint(self.half,self.memory) if level==1 else cv.resize(
                 self.ring(level-1),None,fx=.5,fy=.5,interpolation=cv.INTER_AREA)
         return self.rings[level]
 
@@ -214,10 +222,11 @@ class ShakeFinder:
     def __init__(self, known=None):
         self.size = known
         self.turn = 0
+        self.memory = {}
 
     def find(self, frame):
         """Look for the last size first, and for a few others each time."""
-        views = ScreenViews(frame)
+        views = ScreenViews(frame,self.memory)
         # Once the size is known it rarely changes. Between two looks for it, there is
         # time for one other size or for the ring.
         known = self.size
@@ -265,7 +274,8 @@ class ShakeFinder:
         if rest<1:
             small = cv.resize(small,None,fx=rest,fy=rest,interpolation=cv.INTER_AREA)
         small = cv.subtract(small,cv.GaussianBlur(small,(0,0),2),dtype=cv.CV_32F)
-        return cv.min(cv.max(small,-30.),30.),(small>=10).view(np.uint8)
+        bright = (small>=10).view(np.uint8)
+        return cv.min(cv.max(small,-30.,small),30.,small),bright
 
     @staticmethod
     def candidates(small, bright, word):
@@ -393,8 +403,8 @@ class Caption:
         gray = cv.cvtColor(image,cv.COLOR_BGR2GRAY).astype(np.float32)
         return np.clip(gray-cv.GaussianBlur(gray,(0,0),2.5),-70,70)
 
-    def match(self, image, scale, sizes, fit=1):
-        """The best score of the text at these sizes, with its size and shade."""
+    def match(self, image, scale, sizes, fit=1, enough=2):
+        """The best score of the text at these sizes, with its size and shade, or the first that is `enough`."""
         x,y,right,bottom = np.subtract(self.place(scale),self.roi[:2]*2)
         view = image[y:bottom,x:right]
         if not view.size:
@@ -421,6 +431,8 @@ class Caption:
                 filled = cv.matchTemplate(marks,np.ones(text.shape,np.float32),cv.TM_CCORR)
                 scores[filled<.06*text.size] = 0
                 best = max(best,(float(scores.max()),float(size*scale),dark))
+                if best[0]>=enough:
+                    return best
             if best[0]>=.55:
                 break
         return best
@@ -428,7 +440,7 @@ class Caption:
     def visible(self, image):
         known = self.known
         if known:
-            score,_,dark = self.match(image,known,self.near)
+            score,_,dark = self.match(image,known,self.near,enough=.46)
             if score>=.46:
                 self.dark,self.missed = dark,0
                 return True
@@ -454,11 +466,19 @@ class Caption:
         return True
 
 
-def ring_tint(image):
-    """The light blue of the ring that Roblox's navigation puts around SHAKE."""
-    blue,green,red = cv.split(image)
-    return cv.min(cv.min(cv.inRange(blue,166,255),cv.inRange(green,106,255)),
-                  cv.min(cv.inRange(cv.subtract(blue,red),76,255),cv.inRange(cv.subtract(green,red),29,255)))
+def ring_tint(image, memory=None):
+    """The light blue of the ring that Roblox's navigation puts around SHAKE. `memory` is that of `ScreenViews`."""
+    parts = (memory or {}).get('tint')
+    if parts is None or parts.shape[1:]!=image.shape[:2]:
+        parts = np.empty((5,*image.shape[:2]),np.uint8)
+        if memory is not None:
+            memory['tint'] = parts
+    blue,green,red,found,more = parts
+    cv.split(image,[blue,green,red])
+    cv.inRange(blue,166,255,found)
+    cv.min(found,cv.inRange(green,106,255,more),found)
+    cv.min(found,cv.inRange(cv.subtract(blue,red,blue),76,255,more),found)
+    return cv.min(found,cv.inRange(cv.subtract(green,red,green),29,255,more),found)
 
 
 @lru_cache(maxsize=32)

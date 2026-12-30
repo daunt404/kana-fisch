@@ -10,6 +10,8 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
+from blade import SLACK, match, rough
+
 
 SPAN = 780
 # Where the middles of the two end pieces are, from the start and the middle row of the track.
@@ -42,17 +44,6 @@ def shade(frame):
     return cv.max(cv.max(blue,green),red)
 
 
-def find_end(light, piece, x, y, dx, dy):
-    """How well an end piece matches near a place, and its middle."""
-    h,w = piece.shape
-    left,top = max(0,round(x-dx-w/2)),max(0,round(y-dy-h/2))
-    patch = light[top:round(y+dy+h/2)+1,left:round(x+dx+w/2)+1]
-    if patch.shape[0]<h or patch.shape[1]<w:
-        return 0,0,0
-    _,score,_,(u,v) = cv.minMaxLoc(cv.matchTemplate(patch,piece,cv.TM_CCOEFF_NORMED))
-    return score,left+u+w/2,top+v+h/2
-
-
 def reel_ends(light, scale=1., place=None, reach=60):
     """Start, middle row and tilt of the track, and how well it matches, or None."""
     height,width = light.shape
@@ -60,7 +51,10 @@ def reel_ends(light, scale=1., place=None, reach=60):
     sides = tuple(zip(ends(scale),(LEFT,RIGHT)))
     found = []
     for piece,(x,y) in sides:
-        score,px,py = find_end(light,piece,start+x*scale,row+y*scale,min(54,reach)*scale,reach*scale)
+        spot = light,piece,start+x*scale,row+y*scale,min(54,reach)*scale,reach*scale
+        if not place and not found and rough(*spot)<PAIR-SLACK:
+            return None
+        score,px,py = match(*spot)
         found.append((score,px-x*scale,py-y*scale))
         if not place and score<PAIR and len(found)==1:
             return None   # The left one is never covered, except for a moment.

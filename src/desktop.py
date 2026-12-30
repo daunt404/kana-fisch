@@ -97,6 +97,8 @@ def geometry(hwnd):
 class Capture(Bitmap):
     # Set by choose_view: photograph the screen where the game is.
     from_screen = False
+    # For large pictures that nobody keeps: the next one goes into the same memory, which is much faster.
+    reuse,picture = False,None
 
     def __init__(self, roi, hwnd=0, screen=None):
         self.x, self.y, r, b = roi
@@ -124,13 +126,19 @@ class Capture(Bitmap):
         # Client-relative capture leaves the separate overlay out of the frame.
         x, y = gui.ClientToScreen(self.game,(self.x,self.y)) if self.game else (self.x,self.y)
         if self.game:
-            pixels = fast_screen.grab(x,y,self.size,lambda pixels:cv.cvtColor(pixels,cv.COLOR_BGRA2BGR))
+            pixels = fast_screen.grab(x,y,self.size,self.converted)
             if pixels is not None:
                 return pixels
         if not gdi.BitBlt(self.dst, 0, 0, *self.size, self.screen, x, y, con.SRCCOPY):
             raise ctypes.WinError(ctypes.get_last_error())
         gdi.GdiFlush()
-        return cv.cvtColor(self.pixels, cv.COLOR_BGRA2BGR)
+        return self.converted(self.pixels)
+
+    def converted(self, pixels):
+        picture = cv.cvtColor(pixels,cv.COLOR_BGRA2BGR,dst=self.picture)
+        if self.reuse:
+            self.picture = picture
+        return picture
 
 
 def choose_view(hwnd):
@@ -452,6 +460,7 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
               navigation or nullcontext(), Capture(lure.roi, hwnd) as lure_view,
               Capture(hotbar_text.roi, hwnd) as text_view, Capture(reel_roi(w,h),hwnd) as reel_view,
               (nullcontext(small) if shared_cue else Capture(cue.roi,hwnd)) as cue_view):
+            full.reuse = True
             while not stop.is_set():
                 last_tick,tick = tick,time.perf_counter()
                 fast_screen.look()
@@ -463,7 +472,9 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                 watch.check(tick,hwnd,full)
                 if not scanning and tick >= check_notice:
                     caught = notice.visible(banner.grab())
-                    check_notice = tick+.10
+                    # Only during a reel it matters at once. Before that it is enough to know one that is still there.
+                    rare = loop.last_seen is None and not loop.notice_active and notice.known
+                    check_notice = tick+(.25 if rare else .10)
                 frame = reading = None
                 if loop.last_seen is None and tick>hook_seen_until:
                     noticed = None

@@ -33,6 +33,20 @@ def match(gray,template,x,y,dx,dy):
     return score,left+u+w/2,top+v+h/2
 
 
+def rough(gray,template,x,y,dx,dy):
+    """About how well it matches there, from pictures of half the size. That takes a tenth of the time.
+
+    In 126 matches of saved reels this was at most .03 below the exact one.
+    """
+    h,w = template.shape
+    left,top = max(0,round(x-dx-w/2)),max(0,round(y-dy-h/2))
+    patch = gray[top:round(y+dy+h/2)+1,left:round(x+dx+w/2)+1]
+    if patch.shape[0]<h or patch.shape[1]<w:
+        return 0
+    patch,template = (cv.resize(part,None,fx=.5,fy=.5,interpolation=cv.INTER_AREA) for part in (patch,template))
+    return cv.minMaxLoc(cv.matchTemplate(patch,template,cv.TM_CCOEFF_NORMED))[1]
+
+
 def follow(gray,template,x,y,dx,dy,last,sure,scale):
     """The same, but around the last place first. Only a match beyond doubt settles it there."""
     if last is not None:
@@ -132,6 +146,8 @@ def side_strokes(gray, start, stop, y, scale, fish, previous):
 
 # What one end piece alone must reach. Other scenes and reels stay below .57.
 ALONE = .76
+# How far below the exact match a rough one may be.
+SLACK = .12
 
 
 def guitar(frame,scale=1.):
@@ -166,8 +182,12 @@ class BladeReel:
             if (score>=.65 and left>=.60 and abs(ry-ly)<6*scale
                     and abs(rx-lx-776*scale)<10*scale):
                 return (score,rx,ry),(left,lx,ly)
-        return (match(gray,patterns['right'],w/2+372*scale,h*.58,54*scale,47*scale),
-                match(gray,patterns['left'],w/2-404*scale,h*.58,54*scale,47*scale))
+        places = [(gray,patterns[side],w/2+x*scale,h*.58,54*scale,47*scale) for side,x in (('right',372),('left',-404))]
+        right,left = (rough(*place)+SLACK for place in places)
+        # Neither both together nor one alone can be enough then.
+        if max(right,left)<ALONE and (right<.56 or left<.48):
+            return (0,0,0),(0,0,0)
+        return tuple(match(*place) for place in places)
 
     def locate(self,frame):
         self.position = None

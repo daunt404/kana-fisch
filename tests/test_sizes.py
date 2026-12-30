@@ -2,6 +2,7 @@
 # Copyright 2026 kana (daunt404). GNU GPL version 3 with the credit terms in NOTICE, no warranty. See LICENSE.
 # If you share this or a changed version, keep this notice, credit kana and share your code under the same license.
 """The game's parts in sizes that no saved picture shows."""
+import tracemalloc
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +11,9 @@ import cv2 as cv
 import numpy as np
 
 from paths import SRC
+import blade
 import hotbar
+import oppressor
 from hotbar import identify_rod, read_slot, rod_equipped, strip
 from test_fisch import footage, picture
 from tracker import Caption, CatchNotice, ShakeFinder, navigated
@@ -168,6 +171,30 @@ def with_button(data, name, size, width, height):
     return scene,(width//2,height//2)
 
 
+class QuickLookTests(unittest.TestCase):
+    """What a slow PC needs not do."""
+    def test_scenery_gets_no_close_look_for_the_special_reels(self):
+        # This runs in every look between the bite and the reel.
+        clouds = np.random.default_rng(4).integers(0,255,(20,180,3),np.uint8)
+        views = cv.resize(clouds,(1920,285),interpolation=cv.INTER_CUBIC),scenes()['open'][701:986]
+        for reader in (blade,oppressor):
+            with patch.object(blade.cv,'matchTemplate',wraps=cv.matchTemplate) as compare:
+                for view in views:
+                    self.assertEqual(reader.guitar(view),0)
+                pixels = [call.args[1].size for call in compare.call_args_list]
+                self.assertGreater(len(pixels),0)
+                self.assertLess(max(pixels),1200,reader.__name__)   # The pieces themselves have 2000 to 3900.
+
+    def test_a_known_hotbar_text_is_compared_once(self):
+        scene = scenes()['open']
+        text = Caption('open',1920,1017,1.)
+        x,y,right,bottom = text.roi
+        self.assertTrue(text.visible(scene[y:bottom,x:right]))
+        with patch.object(blade.cv,'matchTemplate',wraps=cv.matchTemplate) as compare:
+            self.assertTrue(text.visible(scene[y:bottom,x:right]))
+            self.assertLessEqual(compare.call_count,2)   # The text, and whether there is anything at all.
+
+
 class UISizeTests(unittest.TestCase):
     def test_catch_notice_is_read_at_any_size(self):
         with np.load(SRC/'catch-notice.npz') as data:
@@ -207,6 +234,31 @@ class UISizeTests(unittest.TestCase):
                             self.assertAlmostEqual(value,wanted,delta=8*max(1,size*height/1080),msg=where)
                         self.assertIs(navigated(scene,found,finder.size),name=='k0',where)
                         self.assertIsNotNone(ShakeFinder(finder.size).find(scene),where)
+
+    def test_searching_uses_the_same_memory_again(self):
+        # Windows hands out large pieces slowly, which cost more than the search itself.
+        with np.load(footage()) as data:
+            scenes = [with_button(data,name,1.25,1920,1017)[0] for name in ('s2','k0')]
+        scenes.append(np.random.default_rng(1).integers(0,255,scenes[0].shape,np.uint8))
+        finder = ShakeFinder(1.25)
+        for turn in range(4):
+            finder.turn = turn
+            finder.find(scenes[2])
+        tracemalloc.start()
+        try:
+            finder.turn,finder.size = 0,1.25
+            before = tracemalloc.get_traced_memory()[0]
+            finder.find(scenes[2])
+            self.assertLess(tracemalloc.get_traced_memory()[1]-before,1.9e6)   # It was 5.4e6.
+        finally:
+            tracemalloc.stop()
+        # And nothing of the last picture stays in it.
+        for turn in range(12):
+            finder.turn,finder.size = turn,1.25
+            fresh = ShakeFinder(1.25)
+            fresh.turn = turn
+            scene = scenes[turn%3]
+            self.assertEqual(finder.find(scene),fresh.find(scene),turn)
 
     def test_ring_is_found_under_text_at_the_size_last_seen(self):
         with np.load(footage()) as data:

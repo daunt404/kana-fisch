@@ -114,7 +114,7 @@ The **Appraising** tab appraises the fish in your hand again and again until it 
 1. Search and tick one or more mutations. The list shows the chance of each try and what it does to the value, from the [Fisch Wiki](https://fischipedia.org/wiki/Appraiser). Those marked **In its event** only come up while their event runs.
 2. Set **Most tries**, or switch on **Keep trying until I get it**. Every try costs C$, 30% of the fish's price, and replaces the mutation the fish has. **Wait before Confirm** is for the inventory: how long its Confirm button shows before the macro presses it, 300 ms at first. It presses Enter. If that doesn't work from the start, it clicks the button instead until you start again. If presses get lost on a slow PC, set it higher. The macro notices when the box stays open and presses again, up to three times, without counting a try.
 3. Hold the fish. Best put it in one of the nine slots at the bottom, where its name can be read in any light. If not: for the inventory, type its name in the search there, so that it shows. For the NPC, stand close with the name above the fish in view.
-4. Click **Start appraising** and switch to Roblox within 12 seconds, or press the hotkey you chose in the **Settings** tab. **F10** or the same hotkey stops.
+4. Click **Start appraising** and switch to Roblox within 12 seconds, or press **F4** there. **F4** or **F10** stops.
 
 The macro reads the game's text with the text reader built into Windows, on your PC. After each payment it reads the fish's name and the note at the lower right. It stops if it can't tell what the fish got, so it doesn't appraise a good fish away, and says why. **Report a problem** then offers to send kana its last pictures of the game and what it read in them. If Windows has no text reader, add English under Settings > Time & Language > Language.
 
@@ -124,7 +124,7 @@ The macro looks for an update each time it opens and asks before it installs one
 
 ## Hotkeys
 
-The **Settings** tab changes or removes the keys for Start fishing, Preview, Scan reel and Arrows. The key for Appraising starts and stops it. Only Start fishing has one at first, **F8**. **F10** always stops. A message at the top of the screen tells when a scan or report starts and finishes.
+The **Settings** tab changes or removes the keys for Start fishing, Preview, Scan reel, Arrows and Appraising. At first, **F8** starts and stops fishing, **F4** starts and stops Appraising, and the others have none. **F10** always stops. A message at the top of the screen tells when a scan or report starts and finishes.
 
 ## Optional manual selection
 
