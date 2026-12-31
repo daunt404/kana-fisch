@@ -51,11 +51,13 @@ MINIGAMES = (('soul_judgement','Soul Judgement (Black Fairy)','Presses when the 
              ('parry','Parry (Oppressor)','Moves the bar to where the ball lands and presses in time, twice.'),
              ('falling_notes',"Falling notes (Pinion's Aria)",'Catches the notes with the bar, then goes back to the fish. It needs no key.'),
              ('dodge','Dodge slashes (MiguRod)','Moves the bar out of the way of each "!" before it hits. It needs no key.'),
-             ('counterattack','Counterattack (MiguRod)','Presses when the white line crosses the middle of the meter.'))
+             ('counterattack','Counterattack (MiguRod)','Presses when the white line crosses the middle of the meter.'),
+             ('lullaby','Metronome (Lullaby)','Hits every mark it can, for progress and the buff. Off, it presses on a mark only to steer.'))
 # Minigames that press a key: the setting that moves the press, its name and limits.
 PRESS_LATER = dict(soul_judgement=('soul_ms','Press later by (ms) for Soul Judgement',-150,150),
                    parry=('parry_ms','Press later by (ms) for Parry',-100,100),
-                   counterattack=('counter_ms','Press later by (ms) for Counterattack',-150,150))
+                   counterattack=('counter_ms','Press later by (ms) for Counterattack',-150,150),
+                   lullaby=('lullaby_ms','Press later by (ms) for Metronome',-100,100))
 # What a hotkey can do, and its key unless the player picks another.
 HOTKEYS = dict(start=('Start fishing',keys.VK_F8),preview=('Preview',None),
                scan=('Scan reel',None),arrows=('Arrows on / off',None),appraise=('Appraising on / off',keys.VK_F4))

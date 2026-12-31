@@ -85,7 +85,14 @@ Each line was measured or reproduced unless it says guess. Add to it when a caus
 - The dark red track of Evil Pitchfork looks like Mankind's Demise.
 - Makhroing failed in kana's game while the other skins worked. Its sample came from a blurry video with the reel at 62% of its size: in a sharp video the ends were 15.2 to 16.3 off, with a limit of 17, or 14 while the bar covers one end. The new sample is from a full-size video and is about 3 and 8 off in two sharp videos and 13 in the blurry one. Always check a skin against a second video, not only the one its sample came from.
 
+- Lullaby: every press of the left button counts for the metronome, also the ones that only steer (kana). Holding, letting go and leaving out a mark are free. Ordinary steering made 109 to 218 wrong presses in a minute of imitated reels.
+- Lullaby: a mark lights up 20 to 50 degrees before the drawn hand is on it and goes out late. In kana's five recordings (some 37 hits, no miss) every hit lay in that lit time, one of them before the painted edge. So `LAYOUTS` goes by the light, 0.16 to 0.42 s per mark, less a margin at both ends.
+- Lullaby: the hand swings at an even speed and turns at once, 0.79 to 0.83 s there and back, or 1.50 to 1.57 s for Resistant and Strengthening. It turns around a point 9 pixels above the middle of the ring. The moon, ring, hand, track and bar are solid: the moon is 211 by day and 209 at night.
+- `Mouse.set` presses again when someone's own click released the button. The Lullaby must not get such a press.
+
 ## Still open
+
+- The Lullaby (2026-12-31) was only tried on kana's five recordings and imitated reels, never live. Unknown: whether a press right at the edge of the light counts, whether a second press on one mark does anything, and how strongly its bar is pulled. Serene Hymn was only seen on the wiki's clip and one video; it has the marks of Prismatic Sinfonia. Skins with another dial are not read.
 
 - MiguRod was only tried on recordings, never live. Unknown: whether a right click counts as the counterattack (the wiki says so), and the timing without Mastery, since both of kana's recordings show four slashes.
 - The new Makhroing sample works in kana's game (their word, 2026-12-29). No video showed its counterattack; the meter looks the same for Chroma and Mankind's Demise.

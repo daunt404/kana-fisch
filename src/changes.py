@@ -5,6 +5,10 @@
 from updater import version_key
 
 CHANGES = {
+    '1.1.0': (
+        'Lullaby: follows its reel and presses only while the metronome is on a mark, in all six modes. '
+        'Choose the mode in Fisch with Q. The Minigames tab has a switch. Only with its normal look, not with skins.',
+    ),
     '1.0.16': (
         'Appraising starts and stops with F4, unless you chose another key. The Stop button now shows that key. '
         'Change or remove it in the Settings tab.',

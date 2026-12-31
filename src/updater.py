@@ -16,7 +16,7 @@ from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_ope
 import zlib
 
 
-VERSION = '1.0.16'
+VERSION = '1.1.0'
 EXE = 'kana macro.exe'
 HELPER = 'kana-update.exe'
 MANIFEST_LIMIT = 4 * 1024 * 1024

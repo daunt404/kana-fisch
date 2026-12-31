@@ -2,7 +2,7 @@
 
 The ZIP is a portable 64-bit Windows build. It includes Python and the tracker’s libraries. Extract the whole ZIP and open `kana macro.exe`. Personal profiles and settings are stored in `rods.json` beside the executable.
 
-1. Increase `VERSION` in `src/updater.py` and describe the version in `src/changes.py`. The macro shows that once after the update.
+1. Increase `VERSION` in `src/updater.py` (the last number for fixes, the middle one for new features, the first for a full rework; the numbers after it go back to 0) and describe the version in `src/changes.py`. The macro shows that once after the update.
 2. Check that `src/report_link.py` is there, or the app can't send reports. Run the build command below in the environment that has PyInstaller and the tracker’s dependencies installed.
 3. In `daunt404/kana-fisch`, create a release with the matching `v` version tag. Attach both the Windows ZIP and `manifest.json` from the `release` folder. Publish them together and make the release the latest.
 4. Save it once to the local Git history (one save per version, never pushed): `kana macro <version>, as published`.

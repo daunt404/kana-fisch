@@ -82,13 +82,15 @@ For **Mouse**, hide the rest of the game UI first: click the three dots at the t
 
 **Automatic** recognizes the guitar-shaped reel and uses its end decorations and blade marker to track it. If the hotbar shows **Black Fairy** in slot 1, the tracker displays that name during the reel. You can also select **Black Fairy** in Profiles. Use **Preview** to check the tracker.
 
-The **Minigames** tab has a switch for each extra action the macro can do: **Soul Judgement** (Black Fairy), **Parry** (Oppressor), **Falling notes** (Pinion's Aria), and **Dodge slashes** and **Counterattack** (MiguRod). All are on at first. With one off, the macro still reels and leaves that part to you.
+The **Minigames** tab has a switch for each extra action the macro can do: **Soul Judgement** (Black Fairy), **Parry** (Oppressor), **Falling notes** (Pinion's Aria), **Dodge slashes** and **Counterattack** (MiguRod), and **Metronome** (Lullaby). All are on at first. With one off, the macro still reels and leaves that part to you.
 
 **Press later by** moves the press of Soul Judgement, Parry or Counterattack. Raise it if the macro presses too early, lower it if too late, and go below 0 to press earlier than usual. **Key to press** is **Right click**. If that doesn't work for you, choose the one set as **Special Action Keybind** in Fisch. Falling notes and Dodge slashes need no key. Changes count from the next start.
 
 During an active Black Fairy reel, it presses once when the moving line reaches the knife's center. The tracker sets the outer lane width when it acquires the reel at the current game size, then follows its position through shake while measuring the moving catch bar separately.
 
 **Parry:** the **Oppressor** also has its own tracker. When the landing mark shows, the tracker moves the bar there and right-clicks while the mark glows. It then follows the ball through the air and does the same for the second parry. Balls that hop very low and far leave too little time for the second one. Skins of this rod are not recognized.
+
+**Lullaby** has its own tracker for its normal look, in all six modes. Skins that change its reel, such as Hollowed Harp and Sheepaby, don't work. Choose the mode in Fisch with **Q** before you cast; the macro never presses Q. Every press while the hand is off a mark costs progress, so the macro only presses while it is on one, once per mark, and steers by how long it holds. If it can't see the hand, it lets go and waits, even if that loses the fish. With the **Metronome** switch off it presses only when the bar needs it, instead of on every mark. It uses the left button, so **Key to press** has no effect on it. If its presses miss, change **Press later by** in steps of 10.
 
 **MiguRod** has its own tracker for the default look and the Golden, Makhroing, Boukar, Chroma, Baguette and Mankind's Demise skins. Other skins use the general tracker, without the two extra actions. When a **!** shows on the track, the macro moves the bar off that spot before the slash hits, then goes back to the fish. A wide bar can't always get away in time. If every slash missed, the counterattack's meter appears, and the macro presses when the white line crosses its middle.
 

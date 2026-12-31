@@ -11,6 +11,7 @@ import time
 
 import cv2 as cv
 import numpy as np
+from lullaby import steer
 from migu import CLEAR, UNSURE, Escape
 from profiles import shown_at
 from scanner import SPAN, Scanner, reel_roi, track_width, fill_bounds, find_bar, follow_reel, gradient_bounds, line_core
@@ -699,7 +700,7 @@ class Tracker:
                     self.selected = name
                     return result
         if found:
-            own = next((reel for reel in (self.scanner.oppressor,self.scanner.migu) if reel.found),None)
+            own = next((reel for reel in (self.scanner.oppressor,self.scanner.migu,self.scanner.lullaby) if reel.found),None)
             held = (own.guessed if own else
                     self.scanner.matched_art and self.scanner.gallery and self.scanner.gallery.held)
             return Reading(*found,profile_name=self.scanner.rod or self.scanner.detected or '',
@@ -788,6 +789,11 @@ class Tracker:
     def migu(self):
         """The same for MiguRod."""
         return self.own(self.scanner.migu) if not self.profile else None
+
+    @property
+    def lullaby(self):
+        """The same for the Lullaby."""
+        return self.own(self.scanner.lullaby) if not self.profile else None
 
     def own(self, reel):
         if reel.place:
@@ -927,6 +933,8 @@ class Controller:
         self.late = self.timed = 0
         self.guesses = {late:[None,0,0] for late in self.LATE}
         self.escape = None   # The plan to dodge slashes, while one is needed.
+        self.taken = float('-inf')   # The middle of the last mark on Lullaby's metronome that got a press.
+        self.seek = True   # Whether to press on marks for the bonus too, not only to steer.
 
     @property
     def delay(self):
@@ -974,6 +982,24 @@ class Controller:
             self.click(want,now)
         # Predict from what the game was told, not from what was wished.
         self.hold = self.sent!=self.inverted
+        return self.sent
+
+    def step_on_marks(self, reading, now, chances, seen=None):
+        """The same for the Lullaby, where a press outside the `chances` costs progress. Without any, it only lets go."""
+        self.suit(reading.profile_name)
+        center,speed,target,moving,half,_,_ = self.ahead(reading,now,now if seen is None else seen)
+        # Never twice on one mark.
+        left = [(first-self.lead-now,last-self.lead-now,middle) for first,last,middle in chances if middle>self.taken+.15]
+        left = [chance for chance in left if chance[1]>=0]
+        since = now-self.changed
+        want,press = steer(center,speed,target,moving,half,self.pull,self.sent,since,[c[:2] for c in left],self.seek)
+        if want!=self.sent and since>=self.SHORTEST:
+            if want and press and left[0][0]<=0:
+                self.taken = left[0][2]
+                self.click(True,now)
+            elif not want:
+                self.click(False,now)
+        self.hold = self.sent
         return self.sent
 
     def click(self, down, now):
@@ -1112,8 +1138,8 @@ class Controller:
             self.escape = Escape(half,pull)
         return self.escape.hold(center,speed,target+.15*moving,avoid)
 
-    def decide(self, reading, now, notes, seen, avoid=()):
-        """Whether to hold, judged for the moment a click would take effect."""
+    def ahead(self, reading, now, seen):
+        """The bar, its aim and its limits at the moment a click would take effect."""
         center,fish,half = self.follow(reading,seen)
         # A slow PC needs a while to read a picture. The game went on meanwhile.
         center,speed = self.drive(center,self.speed,half,seen-self.delay,now)
@@ -1123,6 +1149,11 @@ class Controller:
         target,moving = min(high,max(low,fish)),self.fish_speed
         if target!=fish:
             moving = 0
+        return center,speed,target,moving,half,low,high
+
+    def decide(self, reading, now, notes, seen, avoid=()):
+        """Whether to hold, judged for that moment."""
+        center,speed,target,moving,half,low,high = self.ahead(reading,now,seen)
         for x,wait,*exact in sorted(notes,key=lambda note:note[1]):
             # A note must land on the bar. Leave for it no sooner than needed.
             reach = exact[0] if exact else max(.01,half-.03)

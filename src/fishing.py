@@ -25,6 +25,7 @@ class Settings:
     falling_notes: bool = True
     dodge: bool = True
     counterattack: bool = True
+    lullaby: bool = True
     shake_method: str = 'Mouse'
     enter_ms: int = 50
     enter_count: int = 1
@@ -34,6 +35,7 @@ class Settings:
     soul_ms: int = 0
     parry_ms: int = 0
     counter_ms: int = 0
+    lullaby_ms: int = 0
     special_key: str = 'Right click'
 
 
@@ -67,7 +69,8 @@ class Fishing:
         self.mode = 'Resetting'
         self.until = now + self.settings.reset_ms/1000
 
-    def step(self, now, reading, caught=False, rod_status=None, reel_present=False, notes=(), seen=None, avoid=()):
+    def step(self, now, reading, caught=False, rod_status=None, reel_present=False, notes=(), seen=None, avoid=(),
+             chances=None):
         if caught:
             # The message can outlive the recast and overlap the next reel.
             # Only its first appearance ends a reel. Bridge brief text flicker.
@@ -97,6 +100,8 @@ class Fishing:
             self.mode = 'Reeling'
             if not reading.estimated:
                 self.last_seen = self.last_reel_evidence = now
+            if chances is not None:
+                return self.controller.step_on_marks(reading, now, chances, seen)
             return self.controller.step(reading, now, notes, seen, avoid)
         self.pending = None
         if rod_status and self.last_seen is None and self.mode != 'Casting':

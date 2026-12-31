@@ -21,6 +21,7 @@ from fishing import Fishing
 from hotbar import HotbarMemory, RodGuard, rod_equipped, strip
 from hook import HookMeter, NoteWatch, ReelCue, ReelPresence, ReelSize
 from judgement import SoulJudgement, knife_marker
+from lullaby import Metronome
 from migu import Counterattack, Slashes, counter_line
 from oppressor import Parry
 from tracker import Caption, CatchNotice, Reading, ShakeFinder, Tracker, navigated
@@ -231,10 +232,10 @@ class Mouse:
             win32api.keybd_event(key,code,con.KEYEVENTF_KEYUP,0)
         return True
 
-    def set(self, down):
-        # A physical click releases the button behind our back. Press it again.
+    def set(self, down, again=True):
+        # A physical click releases the button behind our back. Press it again, unless a press may cost something.
         held = win32api.GetAsyncKeyState(con.VK_LBUTTON) & 0x8000
-        if down == self.down and (held or not down):
+        if down == self.down and (held or not down or not again):
             return
         if down:
             self.check(win32api.GetCursorPos())
@@ -442,6 +443,7 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
     parry = Parry(settings.parry_ms/1000) if settings.parry and not preview else None
     slashes = Slashes() if settings.dodge and not preview else None
     counter = Counterattack(settings.counter_ms/1000) if settings.counterattack and not preview else None
+    metronome = Metronome(settings.lullaby_ms/1000)
     def strike(due):
         """Click early by as much as clicks act late, and don't leave it to the next look if that would come too late."""
         early = due-loop.controller.lead-time.perf_counter()
@@ -515,6 +517,7 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                             hook_seen_until = time.perf_counter()+.15
                             noticed = tick if noticed is None else noticed
                     if loop.last_seen is not None or tick<=hook_seen_until:
+                        taken = time.perf_counter()
                         frame = cue_frame if shared_cue and cue_frame is not None else small.grab()
                         reading = tracker.locate(frame)
                     # The hotbar is gone but no reel shows up. Its size may be wrong.
@@ -597,7 +600,15 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                 if migu and slashes:
                     slashes.look(migu[0].marks,tick,loop.controller.pace,migu[0].fish)
                     avoid = slashes.coming(now)
-                down = loop.step(now,reading,caught,rod_status,hooked,falling if reading else (),tick,avoid=avoid)
+                chances = None
+                if reading and reading.profile_name=='Lullaby':
+                    # Every press beside a mark costs progress, so without its metronome in sight there is none at all.
+                    if tracker.lullaby:
+                        metronome.look(taken,tracker.lullaby[0].hand,tracker.lullaby[0].layout)
+                    chances = metronome.chances(now)
+                    loop.controller.seek = settings.lullaby
+                down = loop.step(now,reading,caught,rod_status,hooked,falling if reading else (),tick,avoid=avoid,
+                                 **({} if chances is None else {'chances':chances}))
                 if rod and loop.mode == 'Reeling' and before != 'Reeling':
                     name = rod.rod_name
                     rod = RodGuard(verified=True)
@@ -614,6 +625,7 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                         parry.reset()
                     if slashes:
                         slashes.reset()
+                    metronome.reset()
                     if counter:
                         counter = Counterattack(settings.counter_ms/1000)
                     tracker = Tracker((w,h),profile,scans,drawn)
@@ -626,8 +638,10 @@ def play(hwnd, settings, profile, preview, stop, report, scans, scanning, guide,
                         mouse.move((x+w//2, y+int(h*.42)))
                     if loop.mode == 'Reeling' and before != 'Reeling':
                         mouse.move((x+w//2, y+int(h*.42)))
-                    mouse.set(down)
+                    mouse.set(down,chances is None)
                 state = rod_status or loop.mode
+                if state=='Reeling' and chances==():
+                    state += ' / Looking for the metronome'
                 if state in ('Watching','Waiting') and hooked:
                     state = 'Finding catch bar'
                 elif state=='Watching':

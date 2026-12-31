@@ -1870,10 +1870,10 @@ class TrackingTests(unittest.TestCase):
     def test_the_minigames_tab_has_every_switch(self):
         defaults = Settings()
         switches = {key for key,*_ in fisch.MINIGAMES}
-        self.assertEqual(switches,{'soul_judgement','parry','falling_notes','dodge','counterattack'})
+        self.assertEqual(switches,{'soul_judgement','parry','falling_notes','dodge','counterattack','lullaby'})
         self.assertTrue(all(getattr(defaults,key) is True for key in switches))
         self.assertEqual({key:name for key,(name,*_) in fisch.PRESS_LATER.items()},
-                         dict(soul_judgement='soul_ms',parry='parry_ms',counterattack='counter_ms'))
+                         dict(soul_judgement='soul_ms',parry='parry_ms',counterattack='counter_ms',lullaby='lullaby_ms'))
         self.assertTrue(all(getattr(defaults,name)==0 for name,*_ in fisch.PRESS_LATER.values()))
 
     def test_each_minigame_has_its_own_switch(self):

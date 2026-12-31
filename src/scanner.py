@@ -7,6 +7,7 @@ import time
 import cv2 as cv
 import numpy as np
 from blade import BladeReel
+from lullaby import LullabyReel
 from migu import MiguReel
 from oppressor import OppressorReel
 from shape import BarShape
@@ -415,6 +416,7 @@ class Scanner:
         self.blade = BladeReel()
         self.oppressor = OppressorReel()
         self.migu = MiguReel()
+        self.lullaby = LullabyReel()
         self.lock = None
         self.signature = None
         self.checks = 0
@@ -432,7 +434,7 @@ class Scanner:
                 self.misses = 0
                 self.detected = self.match_name()
                 self.expected = base_fraction(self.detected) if self.detected in CATALOG else None
-            elif self.detected and self.blade.scale is None and not (self.oppressor.found or self.migu.found):
+            elif self.detected and self.blade.scale is None and not (self.oppressor.found or self.migu.found or self.lullaby.found):
                 self.misses += 1
                 if self.misses>=4:
                     self.gallery = self.lock = self.last_color = self.detected = self.search = None
@@ -445,6 +447,8 @@ class Scanner:
             return 'Oppressor'
         if self.migu.found:
             return 'MiguRod'
+        if self.lullaby.found:
+            return 'Lullaby'
         if self.blade.scale:
             return self.equipped_rod or 'Blade reel'
         if self.gallery and self.gallery is not self.plain:
@@ -476,10 +480,12 @@ class Scanner:
         due = self.checks%4==1 if self.checks<=60 or self.gallery is None else self.checks%30==0
         recheck = not self.rod and self.gallery in (None,self.plain) and self.plain_hits<10 and (due or self.search)
         # Rods with their own reader. Once one has found its reel, no other is asked.
-        own = self.oppressor,self.migu
-        for reel,rod in zip(own,('Oppressor','MiguRod')):
+        own = self.oppressor,self.migu,self.lullaby
+        for reel,rod in zip(own,('Oppressor','MiguRod','Lullaby')):
+            # The Lullaby has to be known before the first press, so it is looked for every time at first.
+            early = reel is self.lullaby and self.checks<=60
             if not (reel.found or self.rod==rod or not self.rod and not self.blade.scale
-                    and not any(r.found for r in own) and (self.lock is None or recheck)):
+                    and not any(r.found for r in own) and (self.lock is None or recheck or early)):
                 continue
             reading = reel.locate(frame,time.perf_counter())
             if reading:

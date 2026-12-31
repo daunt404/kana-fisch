@@ -35,6 +35,7 @@ NOTES = {
     'Xorcist': 'Use the secondary action manually.',
     'Requiem': 'Clicks are kept at least 0.28 s apart, since quicker ones snap the line.',
     "Pinion's Aria": 'Catches the falling notes, then returns to the fish. Minigames has a switch for that.',
+    'Lullaby': 'Presses only while the metronome is on a mark. Choose the mode in Fisch with Q. The normal look only.',
     'Verdant Oath': 'Keeps the fish on the green part. Its wooden sides cost progress.',
 }
 

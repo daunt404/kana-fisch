@@ -24,6 +24,7 @@ Look up the file you want to change, then open only that file and the ones under
 | [judgement.py](../src/judgement.py) | times the Black Fairy's knife | `strike` in [desktop.py](../src/desktop.py) |
 | [oppressor.py](../src/oppressor.py) | reader for the Oppressor, and its parry | `strike` in [desktop.py](../src/desktop.py), `oppressor-reel.npz` |
 | [migu.py](../src/migu.py) | reader for MiguRod in each skin, its slashes (`Slashes`, `Escape`) and counterattack | `strike` in [desktop.py](../src/desktop.py), `Controller.dodge` in [tracker.py](../src/tracker.py), `migu-reel.npz` |
+| [lullaby.py](../src/lullaby.py) | reader for the Lullaby, when its metronome is on a mark (`Metronome`), steering with few presses (`steer`) | `Controller.step_on_marks` in [tracker.py](../src/tracker.py), `lullaby-reel.npz` |
 | [hotbar.py](../src/hotbar.py) | reads slot 1: is the rod in hand? `HotbarMemory` learns how the hotbar looks, for unknown fonts | equipping and the end of a reel in [desktop.py](../src/desktop.py) |
 | [appraise.py](../src/appraise.py) | appraises the held fish until a chosen mutation; the list of mutations | the tab in [fisch.py](../src/fisch.py), `Mouse` in [desktop.py](../src/desktop.py) |
 | [words.py](../src/words.py) | reads text with Windows' own reader, finds known names in it | [appraise.py](../src/appraise.py) |
@@ -34,7 +35,7 @@ Look up the file you want to change, then open only that file and the ones under
 | [changes.py](../src/changes.py) | what is new in each version, shown after an update | one entry per version, a test insists |
 | [build_release.py](../src/build_release.py) | builds the ZIP and the manifest | a new data file must be added to `DATA` |
 
-Tests: [test_fisch.py](../tests/test_fisch.py), [test_sizes.py](../tests/test_sizes.py), [test_recast.py](../tests/test_recast.py), [test_appraise.py](../tests/test_appraise.py), [test_words.py](../tests/test_words.py) and [test_migu.py](../tests/test_migu.py), with `recast.npz`, `appraise.npz`, `appraise-others.npz`, `footage.npz`, `migu.npz`, `migu-run.npz` (positions only), `catch-1.jpg` to `catch-4.jpg` and `idle-hotbar.png`. `footage.npz`, `migu.npz` and `appraise-others.npz` are only on kana's PC, because they hold pictures from videos. Without them, the tests that need them are skipped.
+Tests: [test_fisch.py](../tests/test_fisch.py), [test_sizes.py](../tests/test_sizes.py), [test_recast.py](../tests/test_recast.py), [test_appraise.py](../tests/test_appraise.py), [test_words.py](../tests/test_words.py), [test_migu.py](../tests/test_migu.py) and [test_lullaby.py](../tests/test_lullaby.py), with `recast.npz`, `appraise.npz`, `appraise-others.npz`, `footage.npz`, `migu.npz`, `migu-run.npz` and `lullaby-run.npz` (positions only), `lullaby.npz`, `catch-1.jpg` to `catch-4.jpg` and `idle-hotbar.png`. `footage.npz`, `migu.npz`, `lullaby.npz` and `appraise-others.npz` are only on kana's PC, because they hold pictures from videos. Without them, the tests that need them are skipped.
 
 ## Traps
 
