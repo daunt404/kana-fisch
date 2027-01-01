@@ -300,6 +300,29 @@ class EquipmentTests(unittest.TestCase):
                         image[:,:719] = scenery
                         self.assertIsNone(rod_equipped(image))
 
+    def test_slots_are_read_in_front_of_stripes(self):
+        """A striped circle around some fish has more evenly spaced edges than the hotbar has slots."""
+        import cv2 as cv
+        idle = cv.imread(str(Path(__file__).with_name('idle-hotbar.png')))[-150:]
+        rows,columns = np.mgrid[:150,:1920]
+        for color in ((89,18,111),(40,220,240),(230,220,50),(240,240,240),(60,200,60),(30,20,200)):
+            for pitch in (24,31,52,70,110,138):
+                for slant in (-.5,0,.2):
+                    stripe = (columns-slant*rows+pitch/3)%pitch<pitch/2
+                    for selected in (1,0):
+                        image = np.where(stripe[...,None],color,(74,34,31)).astype(np.uint8)
+                        for k in range(9):
+                            x = 650+69*k
+                            slot = image[80:148,x:x+68]
+                            slot[1:-1,1:-1] = cv.addWeighted(slot[1:-1,1:-1],.3,idle[81:147,x-429:x-363],.7,0)
+                            value = 255 if selected and not k else 30
+                            slot[0,1:-1] = slot[-1,1:-1] = slot[1:-1,0] = slot[1:-1,-1] = value
+                        with self.subTest(color=color,pitch=pitch,slant=slant,selected=selected):
+                            self.assertIs(rod_equipped(image),bool(selected))
+                        image[80:148,650:718] = np.where(stripe[80:148,650:718,None],color,(74,34,31))
+                        with self.subTest(color=color,pitch=pitch,slant=slant,covered=selected):
+                            self.assertIsNone(rod_equipped(image))
+
     def test_small_laptop_slots_are_read(self):
         import cv2 as cv
         idle = cv.imread(str(Path(__file__).with_name('idle-hotbar.png')))[-150:]
@@ -341,7 +364,7 @@ class EquipmentTests(unittest.TestCase):
         image = self.slots(1)
         image[(image==128).all(axis=2)] = 0
         for shift in (3,5,-3):
-            with patch('hotbar.find_slots',return_value=(684.+shift,69,9)):
+            with patch('hotbar.find_slots',return_value=[(684.+shift,69,9)]):
                 self.assertIsNot(rod_equipped(image),False,shift)
 
     def test_unreadable_slots_do_not_stop_fishing(self):

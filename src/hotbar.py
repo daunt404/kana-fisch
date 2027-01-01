@@ -6,6 +6,7 @@ import numpy as np
 import cv2 as cv
 from collections import deque
 from functools import lru_cache
+from itertools import chain
 from pathlib import Path
 
 from tracker import prompts
@@ -20,8 +21,8 @@ def strip(height):
 
 
 def find_slots(steps):
-    """The center of the first of the equal, evenly spaced and centred slots on one line,
-    given how much the color changes between its pixels."""
+    """Where the equal, evenly spaced and centred slots on one line may be: the center of the first,
+    their distance and how many, given how much the color changes between the line's pixels."""
     # Look for level stretches of any color: the narrow gaps between slots
     # show the scenery, which can be as white or dark as the borders.
     level = np.zeros(len(steps)+2,bool)
@@ -34,16 +35,28 @@ def find_slots(steps):
     lengths = runs[:,1]-runs[:,0]
     paired = (runs[1:,0]-runs[:-1,1]<=np.maximum(8,lengths[1:]//12)) & (abs(np.diff(lengths))<=4)
     centers = runs.mean(axis=1)+.5
-    if not paired.any():
-        return
-    pitch = round(float(np.median(np.diff(centers)[paired])))
-    paired &= abs(np.diff(centers)-pitch)<=2
-    centers = centers[np.r_[paired,False] | np.r_[False,paired]]
-    if len(centers)<2 or pitch<38:
-        return
+    gaps = np.diff(centers)
+    # Stripes in the scenery are as evenly spaced, and can outnumber the slots.
+    left = paired & (gaps>=37.5)
+    while left.any():
+        pitch = round(float(np.median(gaps[left])))
+        near = paired & (abs(gaps-pitch)<=2)
+        if not (near & left).any():   # Between two kinds.
+            pitch = round(float(gaps[left][0]))
+            near = paired & (abs(gaps-pitch)<=2)
+        left &= ~near
+        chains = np.flatnonzero(np.diff(np.r_[False,near,False])).reshape(-1,2)
+        every = centers[np.r_[near,False] | np.r_[False,near]]
+        for some in [every]+[centers[a:b+1] for a,b in chains if len(chains)>1]:
+            found = centred(some,pitch,len(steps)+1)
+            if found:
+                yield found
+
+
+def centred(centers, pitch, width):
+    """The first center, the distance and the number of slots if these can be the hotbar's."""
     # A selected slot at either end can blend into white scenery. The bar is
     # centred, so one missing slot shows up as half a slot of imbalance.
-    width = len(steps)+1
     missing = round((centers[0]+centers[-1]-width)/pitch)
     if missing not in (-1,0,1) or abs(centers[0]+centers[-1]-width-missing*pitch)>5:
         return
@@ -82,7 +95,7 @@ def read_slot(image):
     rows = image[-14:]
     steps = cv.absdiff(rows[:,1:],rows[:,:-1]).max(axis=2)
     tried = set()
-    for first,pitch,count in filter(None,map(find_slots,steps[::-1])):
+    for first,pitch,count in chain.from_iterable(map(find_slots,steps[::-1])):
         # One line may show only the middle slots, so try the widest bar first.
         # The gap between two slots is wider where the game shows everything larger.
         for k in range(max(0,(10-count)//2),-1,-1):

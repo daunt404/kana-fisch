@@ -5,6 +5,11 @@
 from updater import version_key
 
 CHANGES = {
+    '1.1.1': (
+        'Castbound: follows its bar while it shrinks, grows back and fades, in the default and the Christmas look.',
+        'Remembrance: reads its bar in both modes, and keeps the dark fish out of it where the white one allows that.',
+        'The rod is found and equipped in front of wide stripes, such as the circle around some fish, in any color.',
+    ),
     '1.1.0': (
         'Lullaby: follows its reel and presses only while the metronome is on a mark, in all six modes. '
         'Choose the mode in Fisch with Q. The Minigames tab has a switch. Only with its normal look, not with skins.',

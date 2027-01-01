@@ -90,9 +90,27 @@ Each line was measured or reproduced unless it says guess. Add to it when a caus
 - Lullaby: the hand swings at an even speed and turns at once, 0.79 to 0.83 s there and back, or 1.50 to 1.57 s for Resistant and Strengthening. It turns around a point 9 pixels above the middle of the ring. The moon, ring, hand, track and bar are solid: the moon is 211 by day and 209 at night.
 - `Mouse.set` presses again when someone's own click released the button. The Lullaby must not get such a press.
 
+## Castbound and stripes, as measured in kana's two recordings and a screenshot
+
+- Until 1.1.0 the Christmas look was "Shared reel" with the sword taken for the bar: right on 12% of the looks. The default look was right on 88%.
+- All numbers on a track of 780. The bar starts at 342 wide (with their enchantment), shrinks to about 117, or 80 in the last reel moments, and grows back within .3 s. So never expect a width.
+- The sword, the lit bar and the piece in the bar's middle are solid. The track lets about a third of the scenery through, and the faded bar some of it too. A slash pushes the sword down by up to 18, but not the track.
+- Behind the sword an end can't be seen. It follows from the other end and the piece in the middle.
+- Wide stripes behind the hotbar (the circle around an Isonade) are as evenly spaced as slots. `find_slots` took the commonest distance on a line, so with stripes wider than 25 pixels slot 1 was never found, in any color: the macro never pressed 1 and cast without a rod after 4 s. It now tries every distance.
+
+## Remembrance, as measured in kana's two recordings
+
+- Until 1.1.0 the white fish was followed, but the bar was read right in only 3 to 6% of the looks, and Automatic took the dark fish for the fish in Departed.
+- Its track lies 31 higher than that of other reels, on a track of 780. It is a flat 116 gray in Living and 38 in Departed, and doesn't let the scenery through. The bar always has a rim (58 or 157); its inside turns see-through brown, red or green while the white fish is outside, and orange near the end.
+- The bar was 160 wide for the whole reel. The dark line is drawn over the white one, and slashes over both. Where a line hides an end, it follows from the other end and the width.
+
 ## Still open
 
-- The Lullaby (2026-12-31) was only tried on kana's five recordings and imitated reels, never live. Unknown: whether a press right at the edge of the light counts, whether a second press on one mark does anything, and how strongly its bar is pulled. Serene Hymn was only seen on the wiki's clip and one video; it has the marks of Prismatic Sinfonia. Skins with another dial are not read.
+- Remembrance was only replayed (one reel per mode) and simulated, never tried live. With the fish moving as recorded, only the white one was in the bar 83% of the time in Living (65% without the avoiding) and all the time in Departed. The wiki says that in Departed the dark fish follows the bar: if it always did at its top recorded speed, that would be only some 27% (12% without). Not seen: other widths of the bar, a butterfly's slowing in numbers, and the skin The Butterfly's Wake.
+
+- Castbound and the stripes were only replayed (recordings, and stripes drawn behind the hotbar of a screenshot), never tried live. That the stripes stopped kana's casting for this reason is likely, not proven: there is no recording of it. Copperbound and other skins are not read. A faded bar in front of wide white stripes can be misread.
+
+- The Lullaby works in kana's game (their word, 2026-12-31, version 1.1.0); which modes and places they tried is not known. Not tried on a slow laptop. Unknown: whether a press right at the edge of the light counts, whether a second press on one mark does anything, and how strongly its bar is pulled. Serene Hymn was only seen on the wiki's clip and one video; it has the marks of Prismatic Sinfonia. Skins with another dial are not read.
 
 - MiguRod was only tried on recordings, never live. Unknown: whether a right click counts as the counterattack (the wiki says so), and the timing without Mastery, since both of kana's recordings show four slashes.
 - The new Makhroing sample works in kana's game (their word, 2026-12-29). No video showed its counterattack; the meter looks the same for Chroma and Mankind's Demise.

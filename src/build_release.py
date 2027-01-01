@@ -17,7 +17,7 @@ from updater import EXE, HELPER, VERSION, UpdateFeed, file_hash, managed_path
 
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
-DATA = ('blade-reel.npz','oppressor-reel.npz','migu-reel.npz','lullaby-reel.npz','reel-art.npz','prompts.npz','black-fairy-name.png','catch-notice.npz','rod_catalog.json',
+DATA = ('blade-reel.npz','oppressor-reel.npz','migu-reel.npz','lullaby-reel.npz','castbound-reel.npz','reel-art.npz','prompts.npz','black-fairy-name.png','catch-notice.npz','rod_catalog.json',
         'kana.ico','../LICENSE','../NOTICE')
 # The video player of OpenCV and the AVIF pictures of Pillow are never used.
 UNUSED = ('cv2/opencv_videoio_ffmpeg*.dll','PIL/_avif*.pyd')

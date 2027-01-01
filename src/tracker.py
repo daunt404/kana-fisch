@@ -700,7 +700,7 @@ class Tracker:
                     self.selected = name
                     return result
         if found:
-            own = next((reel for reel in (self.scanner.oppressor,self.scanner.migu,self.scanner.lullaby) if reel.found),None)
+            own = next((reel for reel in self.scanner.own.values() if reel.found),None)
             held = (own.guessed if own else
                     self.scanner.matched_art and self.scanner.gallery and self.scanner.gallery.held)
             return Reading(*found,profile_name=self.scanner.rod or self.scanner.detected or '',

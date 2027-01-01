@@ -91,7 +91,7 @@ class SizeTests(unittest.TestCase):
                     self.assertIsNot(rod_equipped(cv.addWeighted(image,shown,empty,1-shown,0)),False,(pitch,scenery,shown))
                 first = (1920-8*pitch)/2
                 for shift in (-6,-4,-3,-2,-1,1,2,3,4,6):
-                    with patch('hotbar.find_slots',return_value=(first+shift,pitch,9)):
+                    with patch('hotbar.find_slots',return_value=[(first+shift,pitch,9)]):
                         self.assertIsNot(rod_equipped(image),False,(pitch,scenery,shift))
                 image[:,:round(first+pitch/2)] = scenery
                 self.assertIsNone(rod_equipped(image),(pitch,scenery))

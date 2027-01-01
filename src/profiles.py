@@ -19,7 +19,7 @@ PREFIX = 'Wiki · '
 NOTES = {
     'Milk Rod': 'The bar is a spoon. Its bowl and handle are matched.',
     'Tranquility Rod': 'Four-lane rhythm game. The horizontal reel tracker cannot play it.',
-    'Remembrance': 'Follows the white fish. The dark one costs progress and is ignored.',
+    'Remembrance': 'Keeps the white fish in the bar and the dark one out, in both modes. The normal look only.',
     'D.R.E.D.': 'Keeps the bar between both fish while they fit on it.',
     'Dreambreaker': 'Controls invert at 40% progress. Select this rod by name so steering can switch.',
     'Ancient Idol Rod': 'Progress can reverse during the curse. Watch the bar closely.',
@@ -35,6 +35,7 @@ NOTES = {
     'Xorcist': 'Use the secondary action manually.',
     'Requiem': 'Clicks are kept at least 0.28 s apart, since quicker ones snap the line.',
     "Pinion's Aria": 'Catches the falling notes, then returns to the fish. Minigames has a switch for that.',
+    'Castbound': 'Follows the shrinking bar in the default and the Christmas look. Other skins use the general tracker.',
     'Lullaby': 'Presses only while the metronome is on a mark. Choose the mode in Fisch with Q. The normal look only.',
     'Verdant Oath': 'Keeps the fish on the green part. Its wooden sides cost progress.',
 }
